@@ -102,7 +102,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
  </div>
  <div class="body" id="body">
   <div id="one" class="one" hidden></div>
-  <details id="dStretch"><summary>Stretches <span class="small" id="cnt"></span></summary><ul class="zl" id="zl"></ul></details>
+  <details id="dStretch"><summary>Stretches <span class="small" id="cnt"></span></summary><p class="small" id="none" hidden>No stretches in this part of the map. Try the town buttons at the top.</p><ul class="zl" id="zl"></ul></details>
   <details><summary>Coming up</summary><p class="small" style="margin:0 0 10px">The next rule changes after the time you picked. In a finished app, these would be alerts for your saved beaches.</p><ol id="next"></ol></details>
   <details class="key"><summary>Key and sources</summary>
    <p><i class="sw"></i><b>Off lead OK.</b> No lead rule, but your dog must be under control.</p>
@@ -224,6 +224,10 @@ if(window.L){
    lay[id].on('click',e=>{L.DomEvent.stopPropagation(e);select(id)});
    document.querySelector(`[data-k="${id}"]`).textContent=`${Z[id].span} · ≈${g.km} km`}
   map.on('click',()=>{if(sel)select(null)});
+  const inView=()=>{const b=map.getBounds();let n=0;
+   for(const id of ids){const on=lay[id]&&b.intersects(lay[id].getBounds());n+=on;document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
+   $('cnt').textContent=n===ids.length?ids.length:`${n} in view`;$('none').hidden=n>0};
+  map.on('moveend',inView);inView();
   const grp=k=>L.featureGroup(k.filter(id=>lay[id]).map(id=>lay[id]));
   const J={all:grp(ids),weston:grp(['sandbay','marine','north','main','uphill']),brean:grp(['brean']),burnham:grp(['b3','b1','b2'])};
   $('jump').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)map.flyToBounds(J[b.dataset.j].getBounds(),{...pad0(),duration:.6})});

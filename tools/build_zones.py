@@ -24,8 +24,8 @@ to_ll = Transformer.from_crs(27700, 4326, always_xy=True).transform
 from shapely.ops import transform
 near = transform(to_ll, transform(to_m, coast).buffer(180))
 cm = transform(to_m, coast)
-seaband = transform(to_ll, unary_union([cm.buffer(-130, single_sided=True)]))
-bur = unary_union([berrow, way_poly(227693013), way_poly(682494006), band(seaband, 51.2270, 51.2425, -3.008, -2.995)])
+seaband = transform(to_ll, unary_union([ln.simplify(2).buffer(-110, single_sided=True).buffer(0) for ln in getattr(cm, 'geoms', [cm]) if ln.bounds[1] < 150500 and ln.bounds[3] > 147000]))
+bur = unary_union([berrow, way_poly(227693013), way_poly(682494006), band(seaband, 51.2270, 51.2425, -3.0035, -2.995)])
 Z = {
  'sandbay': rel_poly(544562),
  'marine': unary_union([rel_poly(9197522), way_poly(661613455)]),
@@ -40,6 +40,12 @@ Z = {
 res = {'zones': {}}
 for k, g in Z.items():
     gm = transform(to_m, g)
+    if k in ('b3', 'b1', 'b2'):
+        # close the gaps between the mapped upper beach and the strip along the shore,
+        # then trim back to the zone's own latitude band
+        s_, n_ = {'b3': (51.2371, 51.2419), 'b1': (51.2347, 51.2371), 'b2': (51.2270, 51.2347)}[k]
+        gm = gm.buffer(45).buffer(-45).intersection(transform(to_m, box(-3.2, s_, -2.8, n_)))
+        gm = unary_union([p for p in getattr(gm, 'geoms', [gm]) if p.area > 500])
     # length along the shore: north-south extent is a fair proxy on this coast
     minx, miny, maxx, maxy = gm.bounds
     km = round(max(maxy - miny, 1) / 1000, 1) if k not in ('sandbay',) else round(gm.convex_hull.exterior.length / 2000, 1)
