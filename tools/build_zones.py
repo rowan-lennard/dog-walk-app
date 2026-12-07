@@ -1,0 +1,51 @@
+import json, sys
+from shapely.geometry import Polygon, LineString, box, mapping, MultiPolygon
+from shapely.ops import polygonize, unary_union, linemerge
+from pyproj import Transformer
+src, out = sys.argv[1], sys.argv[2]
+d = json.load(open(src))
+E = {(e['type'], e['id']): e for e in d['elements']}
+def way_poly(i):
+    g = E[('way', i)]['geometry']; return Polygon([(p['lon'], p['lat']) for p in g]).buffer(0)
+def rel_poly(i):
+    r = E[('relation', i)]
+    outer = [LineString([(p['lon'], p['lat']) for p in m['geometry']]) for m in r['members'] if m['type'] == 'way' and m.get('role', 'outer') in ('outer', '')]
+    inner = [LineString([(p['lon'], p['lat']) for p in m['geometry']]) for m in r['members'] if m['type'] == 'way' and m.get('role') == 'inner']
+    o = unary_union(list(polygonize(unary_union(outer))))
+    if inner: o = o.difference(unary_union(list(polygonize(unary_union(inner)))))
+    return o.buffer(0)
+band = lambda geom, s, n, w=-3.2, e=-2.8: geom.intersection(box(w, s, e, n))
+weston = way_poly(355421401)
+berrow = way_poly(1375708798)
+coast = unary_union([LineString([(p['lon'], p['lat']) for p in e['geometry']]) for e in d['elements'] if e.get('tags', {}).get('natural') == 'coastline'])
+# tidal flats near the shore, for Burnham south of the jetty
+to_m = Transformer.from_crs(4326, 27700, always_xy=True).transform
+to_ll = Transformer.from_crs(27700, 4326, always_xy=True).transform
+from shapely.ops import transform
+near = transform(to_ll, transform(to_m, coast).buffer(180))
+cm = transform(to_m, coast)
+seaband = transform(to_ll, unary_union([cm.buffer(-130, single_sided=True)]))
+bur = unary_union([berrow, way_poly(227693013), way_poly(682494006), band(seaband, 51.2270, 51.2425, -3.008, -2.995)])
+Z = {
+ 'sandbay': rel_poly(544562),
+ 'marine': unary_union([rel_poly(9197522), way_poly(661613455)]),
+ 'north': band(weston, 51.3478, 51.36),
+ 'main': band(weston, 51.3345, 51.3478),
+ 'uphill': band(weston, 51.30, 51.3345),
+ 'brean': band(berrow, 51.2419, 51.33),
+ 'b3': band(bur, 51.2371, 51.2419),
+ 'b1': band(bur, 51.2347, 51.2371),
+ 'b2': band(bur, 51.2270, 51.2347),
+}
+res = {'zones': {}}
+for k, g in Z.items():
+    gm = transform(to_m, g)
+    # length along the shore: north-south extent is a fair proxy on this coast
+    minx, miny, maxx, maxy = gm.bounds
+    km = round(max(maxy - miny, 1) / 1000, 1) if k not in ('sandbay',) else round(gm.convex_hull.exterior.length / 2000, 1)
+    gs = transform(to_ll, gm.simplify(3))
+    m = json.loads(json.dumps(mapping(gs)), parse_float=lambda s: round(float(s), 5))
+    res['zones'][k] = {'km': km, 'geom': m}
+    print(k, gs.geom_type, round(gm.area / 1e4, 1), 'ha', km, 'km')
+json.dump(res, open(out, 'w'), separators=(',', ':'))
+print('bytes', len(json.dumps(res, separators=(',', ':'))))
