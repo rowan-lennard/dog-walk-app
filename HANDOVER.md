@@ -1,0 +1,101 @@
+# Dog beach map: handover
+
+Handover notes for continuing this project in a new Claude project. Written 10 Dec 2026.
+
+## What it is
+
+A map-first web app for dog owners and walkers. You pick a day and time, and it shows which stretches of beach are **off lead OK**, **on lead**, or **no dogs**, using real council rules that change by season and time of day. Every stretch links to its source.
+
+The prototype covers the Somerset coast from Sand Bay to Burnham-on-Sea.
+
+- Live: https://rowan-lennard.github.io/dog-walk-app/
+- Repo: github.com/rowan-lennard/dog-walk-app (public, GitHub Pages from `main`, root)
+
+## Decisions so far (Rowan's)
+
+- **A real geographic map, not a diagram.** A strip-map version was tried and rejected.
+- **Real map underneath:** OpenStreetMap tiles via Leaflet, hosted on GitHub Pages. Claude artifact pages can't load tiles, so the app lives outside Claude.
+- **Stretches are polygons from OpenStreetMap beach shapes, not lines.** Lines looked janky when zooming and didn't align.
+- **No landmark labels.** The base map already shows them.
+- **Keep:** the colour scheme (teal off lead, amber on lead, hatched red no dogs) and a source link for every stretch.
+- **Drop:** OpenStreetMap tag readouts.
+- **Komoot-style bottom sheet** that rests low (headline only) and drags to half or full. Content is in fold-out sections: Stretches, Coming up, Key and sources. On wide screens it becomes a left side panel.
+- **The Stretches list only shows stretches visible in the current map view.**
+- **Expansion:** region by region, not the whole UK at once. South West first.
+
+## How it works
+
+`index.html` is a single page: Leaflet 1.9.4 from cdnjs, with OSM tiles. It contains the rules data and logic and fetches `data/zones.json` for the shapes.
+
+### Rules model
+
+Each stretch has a default status and optional conditional rules:
+
+```js
+{ v: 'off', rules: [{ v: 'no', from: [5,1], to: [9,30], h: [9,19] }] }
+```
+
+- `v` is the default status: `off`, `lead` or `no`.
+- `rules` are checked in order, and the first match wins. `from` and `to` are [month, day], inclusive. `h` is an optional [start hour, end hour) range.
+- The same model is used for the headline km, the "Coming up" list and the month-by-month strip. "Coming up" steps hour by hour for up to a year and reports changes.
+
+### Data pipeline
+
+1. `tools/query.overpassql` is the Overpass query. It fetches beaches, sand, tidal flats, piers, coastline and named landmarks in the bbox 51.20,-3.12 to 51.40,-2.90.
+2. A GitHub Action (`.github/workflows/fetch-osm.yml`) runs it and commits `data/osm.json`. It runs when the query or workflow file changes, or manually. This is needed because Claude's sandbox can't reach Overpass, but GitHub can.
+3. `tools/build_zones.py data/osm.json data/zones.json` (Python with shapely and pyproj) cuts the beach polygons into stretches by latitude bands and writes simplified GeoJSON plus approximate km.
+   - Weston uses OSM way 355421401, cut at the Grand Pier (51.3478) and Royal Sands (51.3345).
+   - Brean and Berrow use OSM way 1375708798, "Berrow Sands".
+   - Burnham's three areas: OSM only maps a thin upper-beach strip there, so the script adds a 110 m strip seaward of the coastline. It closes gaps with a 45 m buffer in and out, then trims to each band. Bands: Maddocks Slade 51.2419, the Pavilion 51.2371, the Jetty 51.2347, the sailing club 51.2270.
+   - Sand Bay is OSM relation 544562. Marine Lake is OSM relation 9197522 plus beach way 661613455.
+
+## Stretches and sources (checked 6 Dec 2026)
+
+| Stretch | Rule | Source |
+|---|---|---|
+| Sand Bay | Off lead any time | North Somerset Council, animals on the beach |
+| Weston Marine Lake (north of Knightstone) | No dogs all year, including the water and lower apron; the causeway crossing is allowed | North Somerset Council, dog control PSPO |
+| Weston north beach (Knightstone to Grand Pier) | Off lead any time | NSC |
+| Weston main beach (Grand Pier to Royal Sands) | No dogs 1 May to 30 Sep, 9am to 7pm, including the water; off lead otherwise | NSC |
+| Weston south beach (Royal Sands to Uphill) | Off lead any time | NSC |
+| Weston promenade | On lead at all times (text only, not drawn) | NSC |
+| Brean and Berrow (Brean Down to Maddocks Slade) | Allowed all year, under control or on a lead; cars drive and park on the beach | Somerset Council |
+| Burnham area 3 (Maddocks Slade to Pavilion) | No dogs 1 May to 30 Sep, including the esplanade steps | Somerset Council |
+| Burnham area 1 (Pavilion to Jetty) | No dogs all year, on the sand, the jetty and the esplanade steps | Somerset Council |
+| Burnham area 2 (Jetty to Yacht Club) | No dogs 1 May to 30 Sep, including the esplanade steps | Somerset Council |
+| Burnham Esplanade | **Lead rule unconfirmed.** The PSPO covers it, but no lead wording was found | Somerset Council |
+
+Source URLs:
+
+- https://n-somerset.gov.uk/my-services/libraries-leisure-open-spaces/beaches-coast/animals-beach
+- https://www.n-somerset.gov.uk/my-services/community-safety-crime/public-space-protection-orders/dog-control
+- https://somerset.gov.uk/beaches-ports-and-flooding/dogs-and-other-animals-on-beaches
+
+## Known issues and caveats
+
+- Stretch boundaries are approximate latitude cuts at landmarks, not the councils' exact mapped lines.
+- The km figures are rough: they use the north–south extent, and Sand Bay uses half its hull perimeter.
+- The headline km covers all stretches, not just the ones in view.
+- OSM's own tiles are fine for testing, but their usage policy doesn't allow a busy or commercial app. A real launch needs MapTiler, Stadia or self-hosted Protomaps.
+- The promenade lead rules are shown as text only, not drawn on the map.
+- There's no dark-mode treatment for the tiles.
+- PSPOs last up to 3 years, so the rules need re-checking. Show "last checked" dates.
+
+## Feature backlog (ideas discussed)
+
+- **Route checker:** upload a GPX and see the on-lead and off-lead split. Rowan has a Burnham loop GPX.
+- **Alerts** for saved beaches before a seasonal ban starts. "Coming up" already computes these.
+- **Car-free access:** beaches and walks reachable by bus or train with a dog.
+- **Reactive-dog mode:** quiet times, wide paths, secure fields to hire.
+- **Hazard layer:** livestock, cliffs, tidal cut-off and mud, cars on the sand, washed-up palm oil.
+- **Professional walker layer:** limits on the number of dogs per person, which vary by council.
+- **Buggy and dog routes:** step-free routes with off-lead stretches.
+- **"Report a change" button** for crowd-sourced corrections.
+- **Monetisation:** ads, dog-friendly café and stay listings, a small paid tier for alerts.
+
+## Next steps
+
+1. Add the next stretch of coast, for example Clevedon and Portishead, or the Devon and Dorset hotspots. Collect the council rules, extend the Overpass bbox, and add the bands to `build_zones.py`.
+2. Make the headline km follow the map view.
+3. Draw the promenades from OSM footway or road geometry.
+4. Choose a production tile provider.
