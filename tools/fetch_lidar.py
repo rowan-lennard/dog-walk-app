@@ -9,7 +9,8 @@ from shapely.geometry import shape, box
 from shapely.ops import unary_union, transform
 from pyproj import Transformer
 
-WCS = 'https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-2m-2022/wcs'
+BASE = 'https://environment.data.gov.uk/spatialdata/'
+NAMES = ['lidar-composite-digital-terrain-model-dtm-2m', 'lidar-composite-digital-terrain-model-dtm-2m-2022']
 UA = {'User-Agent': 'dog-walk-app (github.com/rowan-lennard/dog-walk-app)'}
 def get(url, tries=3):
     for i in range(tries):
@@ -20,7 +21,14 @@ def get(url, tries=3):
             print('retry', i, e, url[:200]); time.sleep(15)
     raise SystemExit('failed: ' + url)
 
-cap = get(WCS + '?service=WCS&version=2.0.1&request=GetCapabilities')[0].decode('utf8', 'replace')
+for n in NAMES:
+    WCS = BASE + n + '/wcs'
+    try:
+        with urllib.request.urlopen(urllib.request.Request(WCS + '?service=WCS&version=2.0.1&request=GetCapabilities', headers=UA), timeout=120) as r:
+            cap = r.read().decode('utf8', 'replace'); break
+    except Exception as e: print('no WCS at', WCS, e)
+else: raise SystemExit('no WCS found')
+print('using', WCS)
 ids = re.findall(r'CoverageId>([^<]+)</', cap)
 print('coverages', ids)
 cid = ids[0]
