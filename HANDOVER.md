@@ -14,7 +14,8 @@ The prototype covers the Somerset coast from Sand Bay to Burnham-on-Sea.
 ## Decisions so far (Rowan's)
 
 - **A real geographic map, not a diagram.** A strip-map version was tried and rejected.
-- **Real map underneath:** OpenStreetMap tiles via Leaflet, hosted on GitHub Pages. Claude artifact pages can't load tiles, so the app lives outside Claude.
+- **Real map underneath:** a self-hosted Protomaps file of OpenStreetMap data, drawn by MapLibre with our own style (decided 10 Dec 2026), hosted on GitHub Pages. Claude artifact pages can't load map files, so the app lives outside Claude.
+- **Keep people near the coast:** soft pan limits a few km beyond the covered stretches, a minimum zoom, and a faded mask over everything more than about 1.5 km from a stretch. Navigate by beach: search, Near me, and previous/next stretch along the coast (buttons or swipe on the stretch card).
 - **Stretches are polygons from OpenStreetMap beach shapes, not lines.** Lines looked janky when zooming and didn't align.
 - **No landmark labels.** The base map already shows them.
 - **Keep:** the colour scheme (teal off lead, amber on lead, hatched red no dogs) and a source link for every stretch.
@@ -25,7 +26,9 @@ The prototype covers the Somerset coast from Sand Bay to Burnham-on-Sea.
 
 ## How it works
 
-`index.html` is a single page: Leaflet 1.9.4 from cdnjs, with OSM tiles. It contains the rules data and logic and fetches `data/zones.json` for the shapes.
+`index.html` is a single page. It loads MapLibre GL JS, pmtiles and @protomaps/basemaps from `vendor/` (no CDN), contains the rules data and logic, and fetches `data/zones.json` for the shapes and the inland mask.
+
+The base map is `data/somerset.pmtiles`, built by `.github/workflows/build-basemap.yml` from the daily Protomaps build. Its area and zoom are in `tools/basemap.env`; editing that file, or running the workflow by hand, rebuilds it. The workflow also copies the Noto Sans fonts (Latin ranges only) into `fonts/` and the map icons into `sprites/`. The style is `basemaps.layers()` with our own light and dark colour sets defined in `index.html`, with shop and café icons turned off.
 
 ### Rules model
 
@@ -76,9 +79,8 @@ Source URLs:
 - Stretch boundaries are approximate latitude cuts at landmarks, not the councils' exact mapped lines.
 - The km figures are rough: they use the north–south extent, and Sand Bay uses half its hull perimeter.
 - The headline km covers all stretches, not just the ones in view.
-- OSM's own tiles are fine for testing, but their usage policy doesn't allow a busy or commercial app. A real launch needs MapTiler, Stadia or self-hosted Protomaps.
 - The promenade lead rules are shown as text only, not drawn on the map.
-- There's no dark-mode treatment for the tiles.
+- The base map follows the phone's dark mode when the page loads, but doesn't switch live.
 - PSPOs last up to 3 years, so the rules need re-checking. Show "last checked" dates.
 
 ## Feature backlog (ideas discussed)
@@ -98,4 +100,4 @@ Source URLs:
 1. Add the next stretch of coast, for example Clevedon and Portishead, or the Devon and Dorset hotspots. Collect the council rules, extend the Overpass bbox, and add the bands to `build_zones.py`.
 2. Make the headline km follow the map view.
 3. Draw the promenades from OSM footway or road geometry.
-4. Choose a production tile provider.
+4. Refresh the base map now and then by running the "Build base map" workflow. If the file grows past GitHub's limits, move it to Cloudflare R2.

@@ -36,7 +36,7 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 .find input::-webkit-search-cancel-button{display:none}
 .pill{flex:none;height:44px;padding:0 14px;border-radius:22px;border:0;background:var(--card);box-shadow:0 1px 6px rgb(0 0 0/.2);cursor:pointer;font-size:15px;display:flex;align-items:center;gap:6px}
 .pill svg{width:18px;height:18px}
-.res{list-style:none;margin:0;padding:6px;background:var(--card);border-radius:14px;box-shadow:0 4px 18px rgb(0 0 0/.22);max-height:min(52dvh,420px);overflow:auto}
+.res{list-style:none;margin:0;padding:6px;background:var(--card);border-radius:14px;box-shadow:0 4px 18px rgb(0 0 0/.22);max-height:min(420px,calc(100dvh - 230px - var(--peek)));overflow:auto}
 .res li>b{display:block;padding:8px 8px 2px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .res button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 8px;border-radius:10px}
 .res button:hover,.res button:focus-visible,.res button.hi{background:var(--bg)}
@@ -210,7 +210,7 @@ const fit=(b,half,maxZoom=16)=>{if(map&&b)map.fitBounds(b,{padding:padFor(half),
 const union=k=>k.filter(id=>BB[id]).reduce((a,id)=>{const b=BB[id];return a?[[Math.min(a[0][0],b[0][0]),Math.min(a[0][1],b[0][1])],[Math.max(a[1][0],b[1][0]),Math.max(a[1][1],b[1][1])]]:b},null);
 const select=(id,fly)=>{sel=id;
  one.hidden=!id;if(id){$('msg').hidden=true;showOne(id);if(snap===0)setSnap(1);body.scrollTop=0}
- paint();if(id&&fly)fit(BB[id],true)};
+ paint();if(id&&fly)fit(BB[id],true,15)};
 const step=k=>{const i=ids.indexOf(sel)+k;if(sel&&i>=0&&i<ids.length)select(ids[i],true)};
 one.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!b.disabled)step(+b.dataset.step)});
 /* swipe the stretch card left or right to move along the coast */
@@ -259,7 +259,7 @@ const listRes=()=>{const t=norm(q.value.trim()),d=pick(),m=x=>!t||norm(x.name+' 
  res.innerHTML=(tw.length?'<li><b>Places</b></li>'+tw.map(x=>row({town:x})).join(''):'')+(zs.length?'<li><b>Stretches</b></li>'+zs.map(id=>row({id})).join(''):'')||'<li class="small" style="padding:10px">No beaches match. We cover Sand Bay to Burnham-on-Sea for now.</li>'};
 const go=h=>{q.blur();showRes(false);q.value='';if(!h)return;
  if(h.town){select(null);fit(union(h.town.ids),false,15)}else select(h.id,true)};
-q.addEventListener('focus',()=>{listRes();showRes(true)});
+q.addEventListener('focus',()=>{if(!wide.matches)setSnap(0);listRes();showRes(true)});
 q.addEventListener('input',()=>{listRes();showRes(true)});
 q.addEventListener('keydown',e=>{const bs=res.querySelectorAll('button');
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=(hi+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle('hi',i===hi))}
@@ -336,7 +336,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const col=['match',['get','v'],'lead','#e3a008','no','#d7392b','#0e8a73'];
   map.addLayer({id:'z-fill',type:'fill',source:'zones',filter:['!=',['get','v'],'no'],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.72,.5]}});
   map.addLayer({id:'z-hatch',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-pattern':'hatch','fill-opacity':['case',['==',['get','s'],1],1,.85]}});
-  map.addLayer({id:'z-line',type:'line',source:'zones',layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],11,1.5,15,3]}});
+  map.addLayer({id:'z-line',type:'line',source:'zones',layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3.5,13,2,15,3]}});
   map.addLayer({id:'z-sel',type:'line',source:'zones',filter:['==',['get','s'],1],layout:{'line-join':'round'},paint:{'line-color':ink,'line-width':4}});
   map.addSource('me',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'me',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#2a6fdb','circle-stroke-color':'#fff','circle-stroke-width':2.5}});
