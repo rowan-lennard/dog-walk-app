@@ -456,6 +456,10 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   L.push({id:'z-sel-halo',type:'line',source:'zones',filter:['==',['get','s'],1],layout:{'line-join':'round'},paint:{'line-color':C.band,'line-width':8,'line-opacity':.9}},
    {id:'z-sel',type:'line',source:'zones',filter:['==',['get','s'],1],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':4}},
    {id:'me',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#2a6fdb','circle-stroke-color':'#fff','circle-stroke-width':2.5}});
+  /* icons (car parks, bus stops, access points, hazards) go on top of everything except the location dot,
+     which also gives them first place over the base map's labels when space is tight */
+  const iconL=['places','access','hazards'].filter(id=>at(id)>=0).map(id=>L.splice(at(id),1)[0]);
+  L.splice(at('me'),0,...iconL);
   map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
    style:{version:8,glyphs:base+'fonts/{fontstack}/{range}.pbf',sprite:base+'sprites/'+(dark?'dark':'light'),sources:src,layers:L}});
   map.touchZoomRotate.disableRotation();
@@ -507,7 +511,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   map.on('moveend',inView);
   map.fitBounds(all,{padding:padFor(false),duration:0});inView();
   render();
- }).catch(()=>{$('ans').textContent='Couldn’t load the beach shapes';$('ansSub').textContent='Check your connection and reload the page.'});
+ }).catch(e=>{console.error(e);$('ans').textContent='Couldn’t load the beach shapes';$('ansSub').textContent='Check your connection and reload the page.'});
 }
 }
 </script>
