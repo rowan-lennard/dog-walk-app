@@ -23,3 +23,9 @@
   node["barrier"~"^(gate|entrance)$"](around.shore:40)(51.20,-3.12,51.40,-2.90);
 );
 out geom;
+// names of the sea and bays, for water labels (centre points only, the shapes are huge)
+(
+  nwr["natural"~"^(bay|strait)$"]["name"](51.10,-3.40,51.52,-2.60);
+  nwr["place"~"^(sea|ocean)$"]["name"](51.10,-3.40,51.52,-2.60);
+);
+out center tags;
