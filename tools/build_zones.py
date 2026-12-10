@@ -53,5 +53,12 @@ for k, g in Z.items():
     m = json.loads(json.dumps(mapping(gs)), parse_float=lambda s: round(float(s), 5))
     res['zones'][k] = {'km': km, 'geom': m}
     print(k, gs.geom_type, round(gm.area / 1e4, 1), 'ha', km, 'km')
+# Mask that fades everything more than ~1.5 km from a covered stretch,
+# so the coast stands out and inland areas sit back.
+focus = unary_union([transform(to_m, g).buffer(1500) for g in Z.values()]).buffer(500).buffer(-500).simplify(40)
+fx0, fy0, fx1, fy1 = focus.bounds
+outer = box(fx0 - 60000, fy0 - 60000, fx1 + 60000, fy1 + 60000)
+mask = transform(to_ll, outer.difference(focus))
+res['mask'] = json.loads(json.dumps(mapping(mask)), parse_float=lambda s: round(float(s), 5))
 json.dump(res, open(out, 'w'), separators=(',', ':'))
 print('bytes', len(json.dumps(res, separators=(',', ':'))))
