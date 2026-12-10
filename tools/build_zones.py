@@ -124,8 +124,9 @@ for e in d['elements']:
 if mud:
     mm = transform(to_m, unary_union(mud)).simplify(8)
     res['mud'] = json.loads(json.dumps(mapping(transform(to_ll, mm))), parse_float=lambda s: round(float(s), 5))
-# Depth lines, as in style option B: two lines out to sea, about 250 m and 550 m
-# beyond the low-water edge (the coastline plus the mud flats). OSM coastlines
+# Depth lines, as in style option B: a solid line on the low-water edge (the
+# coastline plus the mud flats), then a dashed one about 270 m and a dotted one
+# about 700 m beyond it, the spacing measured off the mockup. OSM coastlines
 # run with the sea on the right, which tells us which side of each line is sea.
 from shapely.geometry import Point
 from shapely.ops import nearest_points
@@ -138,8 +139,8 @@ def seaward(p):
 low = unary_union([cm.buffer(30)] + ([transform(to_m, unary_union(mud))] if mud else []))
 inner_box = transform(to_m, box(-3.115, 51.205, -2.905, 51.395))
 res['depth'] = []
-for dist in (250, 550):
-    ring = low.buffer(dist, resolution=8).boundary.simplify(10).intersection(inner_box)
+for dist in (0, 270, 700):
+    ring = (low.buffer(dist, resolution=8) if dist else low).boundary.simplify(10).intersection(inner_box)
     keep = []
     for ln in getattr(ring, 'geoms', [ring]):
         if ln.length < 1: continue
