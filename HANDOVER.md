@@ -45,7 +45,8 @@ The rules live in `data/rules.json` (since 10 Dec 2026), separate from the page 
 - `default` and `dogs` are `off`, `lead` or `no`.
 - `times` are checked in order, and the first match wins. `from` and `to` are MM-DD, inclusive. `hours` is an optional [start hour, end hour) range.
 - `sources` are keys into the file's `sources` list, so a council link is written once. Promenades and hazards work the same way. A promenade with `confirmed: false` is drawn dashed grey and labelled "Not confirmed".
-- `tools/check_rules.py` (run by the "Check beach rules" workflow) fails if anything lacks a source or checked date, or if a stretch is unconfirmed, since the map can't show that look on a stretch yet.
+- A stretch with `confirmed: false` needs a `text` starting "Not confirmed". The map draws it with a faint grey wash and a dashed grey outline, gives it a grey "Not confirmed" badge, leaves out the month strip, and never shows its `default` or `times`. Keep its `notes` free of rules stated as fact.
+- `tools/check_rules.py` (run by the "Check beach rules" workflow) fails if anything lacks a source or checked date, or if an unconfirmed entry's text doesn't start "Not confirmed".
 - The same model is used for the headline, the "Coming up" list and the month-by-month strip. "Coming up" steps hour by hour for up to a year and reports changes.
 
 ### Data pipeline

@@ -2,7 +2,7 @@
   "about": [
     "Dog rules for each beach stretch, promenade and hazard. The map (index.html) reads this file; the shapes are in zones.json.",
     "dogs / default: \"off\" = off lead OK, \"lead\" = on lead, \"no\" = no dogs. \"times\" are exceptions to the default, checked in order: from/to are MM-DD (inclusive, can wrap over New Year), hours are [start, end) in 24h local time.",
-    "Every entry must link its council source and say when it was checked (YYYY-MM-DD). confirmed: false means we could not find the council wording, so the map shows it as \"Not confirmed\" and never as fact. tools/check_rules.py checks all of this."
+    "Every entry must link its council source and say when it was checked (YYYY-MM-DD). confirmed: false means we could not find the council wording: the map then draws it grey and dashed, shows only its \"text\" (which must start \"Not confirmed\") and never shows a default or times as fact. tools/check_rules.py checks all of this."
   ],
   "sources": {
     "ns-beaches": {

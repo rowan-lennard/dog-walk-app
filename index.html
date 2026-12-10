@@ -73,7 +73,7 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 .handle{display:block;width:100%;height:24px;border:0;background:none;cursor:pointer;position:relative}
 .handle::before{content:"";position:absolute;left:50%;top:9px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--line)}
 .hl{margin:0}.big{display:block;font-size:27px}.hl span{display:block;margin-top:4px;font-size:15px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.hl span b{color:var(--ink)}
-.big[data-v=off]{color:var(--off)}.big[data-v=lead]{color:light-dark(#9a6b00,var(--lead))}.big[data-v=no]{color:var(--no)}
+.big[data-v=off]{color:var(--off)}.big[data-v=lead]{color:light-dark(#9a6b00,var(--lead))}.big[data-v=no]{color:var(--no)}.big[data-v=unk]{color:var(--mute)}
 .body{flex:0 1 auto;overflow:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
 details{border-top:1px solid var(--line)}
 summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:52px;font-weight:700;font-size:17px}
@@ -89,6 +89,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 .st{font-size:13px;font-weight:700;white-space:nowrap;font-style:normal}
 [data-v=lead]>i,.sw[data-v=lead]{background:var(--lead)}
 [data-v=no]>i,.sw[data-v=no]{background:var(--stripes)}
+[data-v=unk]>i{background:transparent;border:2px dashed var(--mute)}
 .sw{display:inline-block;width:22px;height:14px;border-radius:3px;background:var(--off);vertical-align:-2px;margin-right:8px}
 .hz{width:22px;height:22px;vertical-align:-6px;margin-right:8px}
 .sw[data-v=prom]{height:6px;vertical-align:2px;background:var(--lead);box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line)}
@@ -177,7 +178,9 @@ const md=s=>s.split('-').map(Number);
 /* zones: v is the default; rules are the exceptions (from/to are [month,day], h is [start,end) hours) */
 const Z=Object.fromEntries(Object.entries(RULES.zones).map(([k,z])=>[k,{name:z.name,span:z.span,v:z.default,
  rules:z.times&&z.times.map(t=>({v:t.dogs,from:md(t.from),to:md(t.to),...(t.hours?{h:t.hours}:{})})),
- prom:z.promenade,notes:z.notes,warn:z.warnings,src:z.sources.map(SRC),checked:fmt(z.checked)}]));
+ prom:z.promenade,notes:z.notes,warn:z.warnings,src:z.sources.map(SRC),checked:fmt(z.checked),
+ /* not confirmed: never show a guessed rule as fact, only the 'Not confirmed' text */
+ ...(z.confirmed===false?{v:'unk',rules:undefined,unk:z.text}:{})}]));
 /* promenades: ok=false means the rule isn't confirmed, so it's never drawn or worded as fact */
 const P=Object.fromEntries(Object.entries(RULES.promenades).map(([k,p])=>[k,{name:p.name,span:p.span,ok:p.confirmed===true&&p.dogs==='lead',txt:p.text,src:p.sources.map(SRC),checked:fmt(p.checked)}]));
 const srcLine=(ss,when)=>`<p class="small">Source: ${ss.map(x=>`<a href="${x[1]}">${x[0]}</a>`).join(' and ')}. Checked ${when}.</p>`;
@@ -186,7 +189,7 @@ const SBW=SRC('somerset-water-safety');
 const H=Object.fromEntries(Object.entries(RULES.hazards).map(([k,h])=>[k,{name:h.name,span:h.span,txt:h.text,src:h.sources.map(SRC),checked:fmt(h.checked)}]));
 /* the key's "checked" date is the oldest zone check, so it never claims more than is true */
 document.getElementById('checked').textContent=fmt(Object.values(RULES.zones).map(z=>z.checked).sort()[0]);
-const LBL={off:'Off lead OK',lead:'On lead',no:'No dogs'},LOW={off:'off lead OK',lead:'on lead',no:'no dogs'};
+const LBL={off:'Off lead OK',lead:'On lead',no:'No dogs',unk:'Not confirmed'},LOW={off:'off lead OK',lead:'on lead',no:'no dogs',unk:'not confirmed'};
 const ids=Object.keys(Z);
 const pad=n=>String(n).padStart(2,'0');
 const hf=h=>h===0||h===24?'midnight':h===12?'noon':h<12?h+' am':(h-12)+' pm';
@@ -195,7 +198,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hit=(r,d)=>{const md=(d.getMonth()+1)*100+d.getDate(),f=r.from[0]*100+r.from[1],t=r.to[0]*100+r.to[1];
  if(!(f<=t?md>=f&&md<=t:md>=f||md<=t))return false;if(r.h){const h=d.getHours();return h>=r.h[0]&&h<r.h[1]}return true};
 const st=(z,d)=>{for(const r of z.rules||[])if(hit(r,d))return r.v;return z.v};
-const desc=z=>{if(!z.rules)return LBL[z.v]+' all year, at any time.';
+const desc=z=>{if(z.v==='unk')return z.unk;if(!z.rules)return LBL[z.v]+' all year, at any time.';
  return z.rules.map(r=>LBL[r.v]+' from '+dm(r.from)+' to '+dm(r.to)+(r.h?', '+hf(r.h[0])+' to '+hf(r.h[1]):'')+'.').join(' ')+' '+LBL[z.v]+' the rest of the time.'};
 const $=id=>document.getElementById(id);
 const day=$('day'),hour=$('hour'),sheet=$('sheet'),body=$('body'),one=$('one');
@@ -226,8 +229,8 @@ $('cnt').textContent=ids.length;
 const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null,i=ids.indexOf(id);
  one.innerHTML=`<div class="one-top"><div><h2>${z.name}</h2><p class="small" style="margin:4px 0 10px">${z.span}${z.km?` · about ${z.km} km`:''}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  <span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hf(d.getHours())}</span>
- <p>${desc(z)}</p><div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
- <p class="small" style="margin:0">Each month at noon</p>
+ <p>${desc(z)}</p>${v==='unk'?'':`<div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
+ <p class="small" style="margin:0">Each month at noon</p>`}
  ${z.notes?`<ul>${z.notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
  ${(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}
  ${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
@@ -285,27 +288,27 @@ const nextChange=(z,d)=>{const v=st(z,d);for(let i=1;i<=24*370;i++){const t=new 
 const until=(t,d)=>{if(!t)return'';const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate()),days=Math.round((b-a)/864e5);
  return ' until '+(days===0?hf(t.getHours()):days===1?'tomorrow, '+hf(t.getHours()):t.getDate()+' '+MON[t.getMonth()])};
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-const HEAD={off:'off lead',lead:'on lead',no:'no dogs'};
+const HEAD={off:'off lead',lead:'on lead',no:'no dogs',unk:'not confirmed'};
 /* VW: how much of each stretch is on screen, in metres of coast, clear of the top bar and the sheet (set by inView) */
 const VW={};
 const nameList=(ns,d,showUntil)=>ns.length>3?ns.length+' stretches':andList(ns.map(id=>{const t=showUntil&&nextChange(Z[id],d);return Z[id].name+(t?` (${until(t,d).slice(1)})`:'')}));
 const answer=()=>{const d=pick(),list=ids.filter(id=>VIS.has(id)&&(VW[id]??1)>0),big=$('ans'),sub=$('ansSub');
  if(!list.length){big.dataset.v='';big.textContent='No beaches in this bit of map';sub.textContent='Search for one, or tap the locate button to find the nearest.';return}
- const by={off:[],lead:[],no:[]},len={off:0,lead:0,no:0};for(const id of list){const v=st(Z[id],d);by[v].push(id);len[v]+=VW[id]??1}
- const tot=len.off+len.lead+len.no,main=['off','no','lead'].reduce((a,k)=>len[k]>len[a]?k:a,'off');
+ const by={off:[],lead:[],no:[],unk:[]},len={off:0,lead:0,no:0,unk:0};for(const id of list){const v=st(Z[id],d);by[v].push(id);len[v]+=VW[id]??1}
+ const tot=len.off+len.lead+len.no+len.unk,main=['off','no','lead','unk'].reduce((a,k)=>len[k]>len[a]?k:a,'off');
  const many=list.length>1;
  if(by[main].length===list.length){big.dataset.v=main;
-  big.textContent=main==='off'?(many?'Off lead all along here':'Off lead here'):main==='lead'?'On lead here':(many?'No dogs on these beaches':'No dogs here');
+  big.textContent=main==='off'?(many?'Off lead all along here':'Off lead here'):main==='lead'?'On lead here':main==='unk'?(many?'Rules not confirmed here':'Rule not confirmed here'):(many?'No dogs on these beaches':'No dogs here');
   const t=list.map(id=>nextChange(Z[id],d)).filter(Boolean).sort((a,b)=>a-b)[0];
-  sub.innerHTML=t?`Until ${until(t,d).replace(' until ','')}, when the rules change. Tap a beach for details.`:'All year round. Tap a beach for details.';return}
+  sub.innerHTML=main==='unk'?'We couldn’t find the council’s wording, so check the signs. Tap a beach for details.':t?`Until ${until(t,d).replace(' until ','')}, when the rules change. Tap a beach for details.`:'All year round. Tap a beach for details.';return}
  /* only say "mostly" when that rule covers at least three quarters of the beach on screen */
  if(len[main]/tot>=.75){big.dataset.v=main;big.textContent='Mostly '+HEAD[main]+' here';
   /* "Except no dogs at Weston Marine Lake and Weston main beach (until 7 pm)." */
-  sub.innerHTML='Except '+['no','lead','off'].filter(k=>k!==main&&by[k].length).map(k=>`<b>${HEAD[k]}</b> at `+nameList(by[k],d,true)).join(', and ')+'.';return}
+  sub.innerHTML='Except '+['no','lead','unk','off'].filter(k=>k!==main&&by[k].length).map(k=>`<b>${HEAD[k]}</b> at `+nameList(by[k],d,true)).join(', and ')+'.';return}
  /* otherwise it's a real mix: say so, and list each rule, strictest first */
  big.dataset.v='';big.textContent='Rules change along here';
- sub.innerHTML=['no','lead','off'].filter(k=>by[k].length).map((k,i)=>{const w=i?HEAD[k]:HEAD[k][0].toUpperCase()+HEAD[k].slice(1);
-  return `<b>${w}</b> at `+nameList(by[k],d,k!=='off')}).join('; ')+'.'};
+ sub.innerHTML=['no','lead','unk','off'].filter(k=>by[k].length).map((k,i)=>{const w=i?HEAD[k]:HEAD[k][0].toUpperCase()+HEAD[k].slice(1);
+  return `<b>${w}</b> at `+nameList(by[k],d,k!=='off'&&k!=='unk')}).join('; ')+'.'};
 
 const render=()=>{const d=pick();$('hourOut').textContent=hf(+hour.value);
  for(const id of ids){const z=Z[id],v=st(z,d);
@@ -436,13 +439,16 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   /* fade the land more than ~1.5 km from a stretch; drawn under the sea so the water and mud stay clear */
   if(D.mask){src.mask={type:'geojson',data:D.mask};L.splice(at('water'),0,{id:'mask',type:'fill',source:'mask',paint:{'fill-color':C.land,'fill-opacity':.55}})}
   /* 3-6. rule areas, then piers on top of them; all before the labels */
-  const col=['match',['get','v'],'lead',C.lead,'no',C.no,C.off],firstLabel=L.find(l=>l.type==='symbol'&&l.source==='pm').id,mid=[];
+  const col=['match',['get','v'],'lead',C.lead,'no',C.no,'unk',C.label,C.off],firstLabel=L.find(l=>l.type==='symbol'&&l.source==='pm').id,mid=[];
   const inset=['interpolate',['linear'],['zoom'],10,1.5,14,1.25]; /* half the outline width, so each outline sits just inside its own area (positive = right of the line, which is inside for these rings on screen) */
   mid.push(
-   {id:'z-fill',type:'fill',source:'zones',filter:['!=',['get','v'],'no'],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
+   {id:'z-fill',type:'fill',source:'zones',filter:['match',['get','v'],['no','unk'],false,true],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
    {id:'z-nofill',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-color':C.no,'fill-opacity':.18}},
    {id:'z-hatch',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-pattern':'stripes'}},
-   {id:'z-line',type:'line',source:'zones',layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
+   /* not confirmed: a faint grey wash with a dashed grey outline, like the unconfirmed promenade */
+   {id:'z-unkfill',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-color':C.label,'fill-opacity':['case',['==',['get','s'],1],.3,.18]}},
+   {id:'z-unkline',type:'line',source:'zones',filter:['==',['get','v'],'unk'],layout:{'line-join':'round'},paint:{'line-color':C.label,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset,'line-dasharray':[2,1.5]}},
+   {id:'z-line',type:'line',source:'zones',filter:['!=',['get','v'],'unk'],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
    /* the high-tide line goes over the beach areas, so it shows how much sand is left at high tide, but under the piers */
    ...hwL,
    ...piers.map(l=>l.type==='fill'?{...l,paint:{'fill-color':C.pier}}:{...l,paint:{...l.paint,'line-color':C.pier}}),
@@ -470,7 +476,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   L.splice(at(firstLabel),0,...mid);
   /* 10. selected stretch and the location dot, above the labels */
   L.push({id:'z-sel-halo',type:'line',source:'zones',filter:['==',['get','s'],1],layout:{'line-join':'round'},paint:{'line-color':C.band,'line-width':8,'line-opacity':.9}},
-   {id:'z-sel',type:'line',source:'zones',filter:['==',['get','s'],1],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':4}},
+   {id:'z-sel',type:'line',source:'zones',filter:['all',['==',['get','s'],1],['!=',['get','v'],'unk']],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':4}},
+   {id:'z-unksel',type:'line',source:'zones',filter:['all',['==',['get','s'],1],['==',['get','v'],'unk']],layout:{'line-join':'round'},paint:{'line-color':C.label,'line-width':4,'line-dasharray':[2,1.5]}},
    {id:'me',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#2a6fdb','circle-stroke-color':'#fff','circle-stroke-width':2.5}});
   /* icons (car parks, bus stops, access points, hazards) go on top of everything except the location dot,
      which also gives them first place over the base map's labels when space is tight */
@@ -512,7 +519,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    document.querySelector(`[data-k="${id}"]`).textContent=`${Z[id].span} · ≈${g.km} km`}
   /* soft limits: pan a little beyond the covered coast, no further */
   const all=union(ids);BOUND=[[all[0][0]-.3,all[0][1]-.09],[all[1][0]+.3,all[1][1]+.09]];map.setMaxBounds(BOUND);
-  const zl=['z-fill','z-nofill'];
+  const zl=['z-fill','z-nofill','z-unkfill'];
   const pl=['prom-fill','prom-line','prom-unk'].filter(l=>map.getLayer(l)),hl=map.getLayer('hazards')?['hazards']:[];
   const dl=[0,1,2].map(i=>'depth'+i).filter(l=>map.getLayer(l));
   map.on('click',e=>{const bx=[[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],pr=pl.length&&map.queryRenderedFeatures(bx,{layers:pl})[0];
