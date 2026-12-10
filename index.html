@@ -404,6 +404,11 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
      'text-font':['Noto Sans Italic'],'text-size':10,'text-max-angle':60,'text-padding':6},
      paint:{'text-color':C.depth,'text-opacity':dark?.6:.5,'text-halo-color':C.sea,'text-halo-width':1.4}})});
   add('water',...sea);
+  /* water names (OSM bays, plus the Bristol Channel placed in deep water by build_zones.py), italic as in the mockups */
+  if(D.waterlabels){src.wlab={type:'geojson',data:D.waterlabels};
+   add('water_label_ocean',...[[0,9,14],[1,11,12.5]].map(([r,mz,sz])=>({id:'water-names'+r,type:'symbol',source:'wlab',minzoom:mz,filter:['==',['get','r'],r],
+    layout:{'text-field':['get','n'],'text-font':['Noto Sans Italic'],'text-size':sz,'text-letter-spacing':.06,'text-max-width':8,...(r?{'text-anchor':'right','text-offset':[-.6,0]}:{})},
+    paint:{'text-color':C.water,'text-opacity':dark?.85:.8,'text-halo-color':C.sea,'text-halo-width':1.5}})))}
   /* fade the land more than ~1.5 km from a stretch; drawn under the sea so the water and mud stay clear */
   if(D.mask){src.mask={type:'geojson',data:D.mask};L.splice(at('water'),0,{id:'mask',type:'fill',source:'mask',paint:{'fill-color':C.land,'fill-opacity':.55}})}
   /* 3-6. rule areas, then piers on top of them; all before the labels */

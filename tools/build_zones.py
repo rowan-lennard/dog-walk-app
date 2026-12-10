@@ -131,6 +131,7 @@ if mud:
 # 115 m, so the lines are a rough guide, smoothed a little. Drawn solid, dashed,
 # dotted as in style option B.
 import numpy as np, tifffile
+from shapely.geometry import Point
 from shapely.ops import nearest_points
 from skimage.measure import find_contours
 from scipy.ndimage import gaussian_filter, zoom
@@ -154,6 +155,28 @@ for lvl in (0, -2, -5):
     g = transform(to_ll, MultiLineString(keep))
     res['depth'].append({'m': -lvl, 'geom': json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 5))})
     print('depth', lvl, len(keep), 'lines', round(sum(l.length for l in keep) / 1000, 1), 'km')
+# Water labels: bay names from OSM (natural=bay near the coast, not inland reservoir
+# bays). The OSM "Bristol Channel" shape's centre is far to the west, so its label
+# goes at the deepest point of our depth grid within ~1 km of a spot off Brean Down,
+# so it shows in the opening view.
+wl = []
+for e in d['elements']:
+    t = e.get('tags', {})
+    if t.get('natural') != 'bay' or not t.get('name') or t['name'] == 'Bristol Channel': continue
+    c = e.get('center') or {'lat': e.get('lat'), 'lon': e.get('lon')}
+    if c['lat'] is None: continue
+    pm = transform(to_m, Point(c['lon'], c['lat']))
+    if pm.distance(cm) > 1500: continue
+    # only the main bays, as in the mockups; the small coves crowd the beaches
+    if t['name'] not in ('Weston Bay', 'Sand Bay', 'Bridgwater Bay'): continue
+    big = True
+    wl.append({'type': 'Feature', 'properties': {'n': t['name'], 'r': 1 if big else 2}, 'geometry': {'type': 'Point', 'coordinates': [round(c['lon'], 5), round(c['lat'], 5)]}})
+r0, c0 = int((y0 - 51.31) / sy), int((-3.08 - x0) / sx)
+win = grid[r0 - 10:r0 + 10, c0 - 10:c0 + 10]
+rr, cc = np.unravel_index(np.argmin(win), win.shape)
+wl.append({'type': 'Feature', 'properties': {'n': 'Bristol Channel', 'r': 0}, 'geometry': {'type': 'Point', 'coordinates': [round(x0 + (c0 - 10 + cc + .5) * sx, 4), round(y0 - (r0 - 10 + rr + .5) * sy, 4)]}})
+res['waterlabels'] = {'type': 'FeatureCollection', 'features': wl}
+print('water labels', [(f['properties']['n'], f['properties']['r']) for f in wl])
 # Hazard markers sit on the OSM mud flats in each area: the point of the mud
 # nearest the middle of the area's beach, so the marker is in view with the beach.
 res['hazards'] = {}
