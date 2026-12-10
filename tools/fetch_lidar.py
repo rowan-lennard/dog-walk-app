@@ -2,7 +2,7 @@
 # around our stretches and saves it at 5 m as data/lidar.npz. Run by the "Fetch beach
 # heights" workflow: the cloud sandbox can't reach environment.data.gov.uk, but GitHub can.
 # Heights are metres above Ordnance Datum Newlyn (ODN). Open Government Licence v3.0.
-import json, re, io, time, urllib.request, urllib.parse
+import json, re, io, time, urllib.request, urllib.error, urllib.parse
 import numpy as np, tifffile
 from scipy.ndimage import uniform_filter
 from shapely.geometry import shape, box
@@ -12,13 +12,17 @@ from pyproj import Transformer
 BASE = 'https://environment.data.gov.uk/spatialdata/'
 NAMES = ['lidar-composite-digital-terrain-model-dtm-2m', 'lidar-composite-digital-terrain-model-dtm-2m-2022']
 UA = {'User-Agent': 'dog-walk-app (github.com/rowan-lennard/dog-walk-app)'}
-def get(url, tries=3):
+def get(url, tries=6):
+    # the service answers 429 when asked too often, so wait (as long as it says) and try again
     for i in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as r:
                 return r.read(), r.headers.get('Content-Type', '')
+        except urllib.error.HTTPError as e:
+            wait = int(e.headers.get('Retry-After') or 0) or 30 * (i + 1)
+            print('retry', i, e, 'waiting', wait, url[-120:]); time.sleep(wait)
         except Exception as e:
-            print('retry', i, e, url[:200]); time.sleep(15)
+            print('retry', i, e, url[-120:]); time.sleep(20)
     raise SystemExit('failed: ' + url)
 
 for n in NAMES:
@@ -37,13 +41,13 @@ print(desc[:2500])
 axes = re.search(r'axisLabels="([^"]+)"', desc).group(1).split()
 print('axes', axes)
 
-# The area: 1.8 km around each stretch, in British National Grid, in 4 km tiles
+# The area: 1.8 km around each stretch, in British National Grid, in tiles
 to_m = Transformer.from_crs(4326, 27700, always_xy=True).transform
 Z = json.load(open('data/zones.json'))['zones']
 area = unary_union([transform(to_m, shape(z['geom'])).buffer(1800) for z in Z.values()])
 x0, y0, x1, y1 = [int(v // 100 * 100) for v in area.bounds]
 x1 += 100; y1 += 100
-R, T = 5, 4000
+R, T = 5, 1500  # 1.5 km tiles (750 x 750 cells): bigger requests were refused
 out = np.full(((y1 - y0) // R, (x1 - x0) // R), np.nan, dtype='float32')
 for tx in range(x0, x1, T):
     for ty in range(y0, y1, T):
@@ -51,6 +55,7 @@ for tx in range(x0, x1, T):
         if not box(tx, ty, ex, ny_).intersects(area): continue
         q = [('service', 'WCS'), ('version', '2.0.1'), ('request', 'GetCoverage'), ('coverageId', cid), ('format', 'image/tiff'),
              ('subset', f'{axes[0]}({tx},{ex})'), ('subset', f'{axes[1]}({ty},{ny_})')]
+        time.sleep(2)
         data, ct = get(WCS + '?' + urllib.parse.urlencode(q))
         if data[:4] not in (b'II*\x00', b'MM\x00*'):
             print('not a tiff', tx, ty, ct, data[:400]); continue
