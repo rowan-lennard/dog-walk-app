@@ -51,7 +51,7 @@ for k, z in zones.items():
     if not isinstance(z.get('confirmed'), bool):
         err(w, 'confirmed must be true or false')
     if z.get('confirmed') is False:
-        # shown grey dashed with this text only; any default or times are never shown
+        # shown with violet stripes and this text only; any default or times are never shown
         if not z.get('text', '').startswith('Not confirmed'):
             err(w, 'an unconfirmed stretch needs text starting "Not confirmed"')
     elif z.get('default') not in DOGS:
