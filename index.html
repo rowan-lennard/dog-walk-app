@@ -377,7 +377,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
  /* "Seaside" style (map-style/seaside-style-spec.md): quiet inland, bright coastal band, sand and rule colours on top */
  const C=dark?{sea:'#102027',land:'#181d1b',band:'#232a27',mud:'#2e2c22',dots:'#4a4533',sand:'#4b4128',coast:'#4d7480',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#86aeb8',depth:'#86aeb8',
-   off:'#2bbf9e',lead:'#f2b33d',no:'#ff6655',major:'#3b4340',majorCase:'#2c3330',minor:'#2a312e',minorCase:'#1f2523',path:'#3a362c',green:'#1c2420',wood:'#1d2621',bld:'#262d2a'}
+   off:'#2bbf9e',lead:'#f2b33d',no:'#ff6655',major:'#5b6661',majorCase:'#1b201e',minor:'#47514c',minorCase:'#1b201e',path:'#5a5444',green:'#1c2420',wood:'#1d2621',bld:'#2c3431'}
   :{sea:'#cfdfe2',land:'#f1eee6',band:'#fdfaf2',mud:'#ece3cf',dots:'#d6c7a4',sand:'#f5d996',coast:'#5f8590',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#3f6a76',depth:'#28404d',
    off:'#0e8a73',lead:'#e3a008',no:'#d7392b',major:'#d6d2c8',majorCase:'#c9c4b8',minor:'#fbf9f3',minorCase:'#e3ddcf',path:'#d9cfba',green:'#e6eadb',wood:'#dfe6d3',bld:'#e6e1d6'};
  const flavor={...basemaps.namedFlavor(dark?'dark':'light'),
