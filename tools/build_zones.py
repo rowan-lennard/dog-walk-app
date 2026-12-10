@@ -1,6 +1,7 @@
 import json, sys
 from shapely.geometry import Polygon, LineString, box, mapping, MultiPolygon
 from shapely.ops import polygonize, unary_union, linemerge
+from shapely.geometry.polygon import orient
 from pyproj import Transformer
 src, out = sys.argv[1], sys.argv[2]
 d = json.load(open(src))
@@ -49,10 +50,26 @@ for k, g in Z.items():
     # length along the shore: north-south extent is a fair proxy on this coast
     minx, miny, maxx, maxy = gm.bounds
     km = round(max(maxy - miny, 1) / 1000, 1) if k not in ('sandbay',) else round(gm.convex_hull.exterior.length / 2000, 1)
+    gm = orient(gm, 1.0) if gm.geom_type == 'Polygon' else MultiPolygon([orient(p, 1.0) for p in gm.geoms])
     gs = transform(to_ll, gm.simplify(3))
     m = json.loads(json.dumps(mapping(gs)), parse_float=lambda s: round(float(s), 5))
     res['zones'][k] = {'km': km, 'geom': m}
     print(k, gs.geom_type, round(gm.area / 1e4, 1), 'ha', km, 'km')
+# Tidal mud flats, drawn dotted under the beaches.
+mud = []
+for e in d['elements']:
+    if e.get('tags', {}).get('wetland') != 'tidalflat': continue
+    try: mud.append(way_poly(e['id']) if e['type'] == 'way' else rel_poly(e['id']))
+    except Exception as ex: print('skip mud', e['type'], e['id'], ex)
+if mud:
+    mm = transform(to_m, unary_union(mud)).simplify(8)
+    res['mud'] = json.loads(json.dumps(mapping(transform(to_ll, mm))), parse_float=lambda s: round(float(s), 5))
+# Coastal band: a lighter strip of land about 500 m deep that fades into inland.
+# The sea is drawn over its seaward half.
+res['band'] = {}
+for k, w in (('near', 500), ('far', 900)):
+    b = cm.buffer(w).simplify(15)
+    res['band'][k] = json.loads(json.dumps(mapping(transform(to_ll, b))), parse_float=lambda s: round(float(s), 5))
 # Mask that fades everything more than ~1.5 km from a covered stretch,
 # so the coast stands out and inland areas sit back.
 focus = unary_union([transform(to_m, g).buffer(1500) for g in Z.values()]).buffer(500).buffer(-500).simplify(40)

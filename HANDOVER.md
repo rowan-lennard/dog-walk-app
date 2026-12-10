@@ -28,7 +28,9 @@ The prototype covers the Somerset coast from Sand Bay to Burnham-on-Sea.
 
 `index.html` is a single page. It loads MapLibre GL JS, pmtiles and @protomaps/basemaps from `vendor/` (no CDN), contains the rules data and logic, and fetches `data/zones.json` for the shapes and the inland mask.
 
-The base map is `data/somerset.pmtiles`, built by `.github/workflows/build-basemap.yml` from the daily Protomaps build. Its area and zoom are in `tools/basemap.env`; editing that file, or running the workflow by hand, rebuilds it. The workflow also copies the Noto Sans fonts (Latin ranges only) into `fonts/` and the map icons into `sprites/`. The style is `basemaps.layers()` with our own light and dark colour sets defined in `index.html`, with shop and café icons turned off.
+The base map is `data/somerset.pmtiles`, built by `.github/workflows/build-basemap.yml` from the daily Protomaps build. Its area and zoom are in `tools/basemap.env`; editing that file, or running the workflow by hand, rebuilds it. The workflow also copies the Noto Sans fonts (Latin ranges only) into `fonts/` and the map icons into `sprites/`. The style is "Seaside" (option D, agreed 10 Dec 2026; spec in the project files at `map-style/seaside-style-spec.md`): `basemaps.layers()` with the spec's light and dark colours, plus our own layers for the coastal band, dotted mud flats, coastline hairline, rule areas (inset outlines in the rule colour, single-red stripes for no dogs) and piers drawn above the rule areas. Shop and café icons are off. Map labels use Noto Sans because MapLibre needs glyph files; Fraunces is only in the page. The sheet leads with a plain answer for the stretches in view instead of km.
+
+Still to do from the spec: on-lead promenade lines from the OSM footway; car parks, bus stops and beach access points in our own OSM fetch, with small grey-blue icons; hazard markers (each with a source and checked date).
 
 ### Rules model
 
