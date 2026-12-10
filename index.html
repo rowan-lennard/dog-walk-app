@@ -20,6 +20,9 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 #map{position:fixed;inset:0;background:light-dark(#cfdfe2,#102027)}
 .maplibregl-map{font:inherit}
 .maplibregl-ctrl-attrib{font-size:10px}
+.maplibregl-ctrl-attrib-button{background-repeat:no-repeat;height:24px;list-style:none}.maplibregl-ctrl-attrib-button::-webkit-details-marker{display:none}
+.maplibregl-compact:not([open]) .maplibregl-ctrl-attrib-inner{display:none}
+.maplibregl-ctrl-attrib.maplibregl-compact:not([open]){width:24px;height:24px;min-height:0;padding:0;overflow:hidden;opacity:.8}
 .maplibregl-ctrl-top-right{top:calc(max(6px,env(safe-area-inset-top)) + 136px)}
 
 /* top controls */
@@ -75,13 +78,16 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 [data-v=lead]>i,.sw[data-v=lead]{background:var(--lead)}
 [data-v=no]>i,.sw[data-v=no]{background:var(--stripes)}
 .sw{display:inline-block;width:22px;height:14px;border-radius:3px;background:var(--off);vertical-align:-2px;margin-right:8px}
+.hz{width:22px;height:22px;vertical-align:-6px;margin-right:8px}
+.sw[data-v=prom]{height:6px;vertical-align:2px;background:var(--lead);box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line)}
+.sw[data-v=unk]{height:4px;vertical-align:3px;background:repeating-linear-gradient(90deg,var(--mute) 0 6px,transparent 6px 10px)}
 #next{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:10px}#next li{display:grid}#next b{white-space:nowrap}
 .one{padding:4px 0 14px}
 .one-top{display:flex;justify-content:space-between;align-items:start;gap:10px}
 .x{all:unset;cursor:pointer;width:36px;height:36px;border-radius:18px;display:grid;place-items:center;background:var(--bg);font-size:20px;flex:none}
 .one h2{font-size:26px}.one p{margin:10px 0}.one ul{margin:10px 0;padding-left:18px}
 .badge{display:inline-block;padding:3px 10px;border-radius:6px;font-weight:700;color:var(--on-off);background:var(--off)}
-.badge[data-v=lead]{background:var(--lead);color:#1d1600}.badge[data-v=no]{background:var(--no);color:light-dark(#fff,#1a0805)}
+.badge[data-v=lead]{background:var(--lead);color:#1d1600}.badge[data-v=unk]{background:var(--line);color:var(--ink)}.badge[data-v=haz]{background:var(--ink);color:var(--card)}.badge[data-v=no]{background:var(--no);color:light-dark(#fff,#1a0805)}
 .yr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:12px 0 4px}
 .yr i{height:26px;border-radius:3px;font-style:normal;font-size:11px;display:grid;place-items:center;color:var(--on-off);background:var(--off)}
 .yr i[data-v=lead]{background:var(--lead);color:#1d1600}.yr i[data-v=no]{background:var(--stripes);color:var(--ink);font-weight:700;text-shadow:0 0 3px var(--card),0 0 3px var(--card)}
@@ -136,7 +142,10 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
    <p><i class="sw"></i><b>Off lead OK.</b> No lead rule, but your dog must be under control.</p>
    <p><i class="sw" data-v="lead"></i><b>On lead.</b></p>
    <p><i class="sw" data-v="no"></i><b>No dogs.</b> Assistance dogs are exempt.</p>
-   <p class="small">Hazard markers, such as sinking mud, will appear here once each one has a checked source.</p>
+   <p><i class="sw" data-v="prom"></i><b>On lead promenade.</b></p>
+   <p class="small">Zoom in near the beach to see car parks (P), bus stops and ways onto the sand (steps, slipways and gates).</p>
+   <p><i class="sw" data-v="unk"></i><b>Not confirmed.</b> We couldn’t find the council’s wording, so check the signs.</p>
+   <p><svg class="hz" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--card)" stroke="var(--line)"/><path d="M12 5 19.5 18h-15Z" fill="var(--ink)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="1.5"/><path d="M12 9.5v4" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.1" fill="var(--card)"/></svg><b>Hazard.</b> Tap one to see the risk and where the warning comes from.</p>
    <p class="small">Rules from the North Somerset Council and Somerset Council websites, checked 6 Dec 2026. Beach shapes and the map from OpenStreetMap, drawn with Protomaps; where one stretch ends and the next begins is approximate. The tide goes out a long way on this coast and the mud is dangerous, so stay on firm sand. Signs on the beach always win.</p>
   </details>
  </div>
@@ -162,8 +171,17 @@ b3:{name:'Burnham beach area 3',span:'Maddocks Slade to the Pavilion',v:'off',ru
 b1:{name:'Burnham beach area 1',span:'The Pavilion to the Jetty',v:'no',prom:'burnham',notes:['Banned all year on the sand, the jetty and the esplanade steps.'],src:SC},
 b2:{name:'Burnham beach area 2',span:'The Jetty to the Yacht Club',v:'off',rules:[SUMMER],prom:'burnham',notes:['The summer ban includes the esplanade steps.'],src:SC}
 };
-const P={weston:{name:'Weston promenade',txt:'Dogs must be on a lead on the promenade at all times.'},
-burnham:{name:'Burnham Esplanade',txt:'Not confirmed: the council says its dog order covers the Esplanade but doesn’t spell out a lead rule. Keep the lead on until you’ve checked the signs.'}};
+const CHECKED='6 Dec 2026';
+/* promenades: ok=false means the rule isn't confirmed, so it's never drawn or worded as fact */
+const P={weston:{name:'Weston promenade',ok:true,span:'Knightstone to Uphill, along the seafront',txt:'Dogs must be on a lead on the promenade at all times.',src:[NA,ND]},
+burnham:{name:'Burnham Esplanade',ok:false,span:'The seafront path along the Esplanade',txt:'Not confirmed: the council says its dog order covers the Esplanade but doesn’t spell out a lead rule. Keep the lead on until you’ve checked the signs.',src:[SC]}};
+const srcLine=(ss,when=CHECKED)=>`<p class="small">Source: ${ss.map(x=>`<a href="${x[1]}">${x[0]}</a>`).join(' and ')}. Checked ${when}.</p>`;
+/* hazards: where each marker goes comes from the OSM mud flats (build_zones.py); what it says comes from the council */
+const NSW=['North Somerset Council: water safety','https://n-somerset.gov.uk/my-services/libraries-leisure-open-spaces/beaches-coast/water-safety'];
+const SBW=['Somerset Council: beach and water safety','https://www.somerset.gov.uk/beaches-ports-and-flooding/beach-and-water-safety/'];
+const H={'weston-mud':{name:'Sinking mud',span:'Weston Bay mud flats',txt:'The council warns of soft sand and sinking mud on this coast, and says the tide can come in very fast. Don’t walk out towards the sea when the tide is out, and keep your dog off the mud.',src:[NSW],checked:'10 Dec 2026'},
+'berrow-mud':{name:'Sinking mud',span:'Berrow and Brean mud flats',txt:'At low tide a vast expanse of mud is exposed. The council says it is dangerous to walk on and that you should never walk out to the water line at low tide. Keep your dog close as the tide goes out.',src:[SBW],checked:'10 Dec 2026'},
+'burnham-mud':{name:'Soft mud and strong currents',span:'Burnham-on-Sea, by the jetty',txt:'The council lists soft mud, strong currents and falls from the jetty as the risks at this beach.',src:[SBW],checked:'10 Dec 2026'}};
 const LBL={off:'Off lead OK',lead:'On lead',no:'No dogs'},LOW={off:'off lead OK',lead:'on lead',no:'no dogs'};
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const ids=Object.keys(Z);
@@ -210,7 +228,7 @@ const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null,i=id
  ${z.notes?`<ul>${z.notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
  ${(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}
  ${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
- <p class="small">Source: <a href="${z.src[1]}">${z.src[0]}</a></p>
+ ${srcLine([z.src])}
  <div class="nav"><button data-step="-1" ${i?'':'disabled'} aria-label="Previous stretch, further north">‹ <span>${i?Z[ids[i-1]].name:'North'}</span></button><span class="small">${i+1} of ${ids.length}</span><button data-step="1" ${i<ids.length-1?'':'disabled'} aria-label="Next stretch, further south"><span>${i<ids.length-1?Z[ids[i+1]].name:'South'}</span> ›</button></div>`;
  $('close').addEventListener('click',()=>select(null))};
 
@@ -218,6 +236,33 @@ const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null,i=id
 const padFor=half=>wide.matches?{top:40,left:430,right:40,bottom:40}:{top:150,left:24,right:24,bottom:half?Math.round(innerHeight*.5)+20:peek()+20};
 const fit=(b,half,maxZoom=16)=>{if(map&&b)map.fitBounds(b,{padding:padFor(half),maxZoom,duration:600})};
 const union=k=>k.filter(id=>BB[id]).reduce((a,id)=>{const b=BB[id];return a?[[Math.min(a[0][0],b[0][0]),Math.min(a[0][1],b[0][1])],[Math.max(a[1][0],b[1][0]),Math.max(a[1][1],b[1][1])]]:b},null);
+const showHaz=k=>{const h=H[k];sel=null;paint();one.hidden=false;$('msg').hidden=true;
+ one.innerHTML=`<div class="one-top"><div><h2>${h.name}</h2><p class="small" style="margin:4px 0 10px">${h.span}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
+ <span class="badge" data-v="haz">Hazard</span><p>${h.txt}</p>${srcLine(h.src,h.checked)}`;
+ $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
+/* depth lines: what they mean, and why the sea is usually much deeper than they say */
+const HWTXT=['High tide line','Where the sea usually reaches at the top of spring tides, the biggest tides each fortnight. On the beach side of this line there is still sand at most high tides. The biggest tides of the year, and storms, can come higher, up to the sea wall.'];
+const showHW=()=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;
+ one.innerHTML=`<div class="one-top"><div><h2>${HWTXT[0]}</h2><p class="small" style="margin:4px 0 10px">Tide line</p></div><button class="x" id="close" aria-label="Close">×</button></div>
+ <p>${HWTXT[1]}</p><p class="small">From the OpenStreetMap coastline, which marks mean high water at spring tides. A guide only: check the tide times before you go.</p>
+ <p class="small">Source: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and <a href="https://wiki.openstreetmap.org/wiki/Coastline">how OSM maps the coastline</a>. Checked 10 Dec 2026.</p>`;
+ $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
+const DTXT={0:['Lowest tide line','Where the sand and mud end at the very lowest tides. Past this line there is always some water.'],
+ 2:['About 2 m deep at the lowest tides','At the lowest tides of the year the water here is about 2 m deep, enough for a dog to be swimming.'],
+ 5:['About 5 m deep at the lowest tides','At the lowest tides of the year the water here is about 5 m deep.']};
+const EMO=['EMODnet Bathymetry: seabed depths (DTM 2024)','https://emodnet.ec.europa.eu/bathymetry'];
+const showDepth=m=>{const t=DTXT[m];sel=null;paint();one.hidden=false;$('msg').hidden=true;
+ one.innerHTML=`<div class="one-top"><div><h2>${t[0]}</h2><p class="small" style="margin:4px 0 10px">Depth line</p></div><button class="x" id="close" aria-label="Close">×</button></div>
+ <p>${t[1]}</p><p class="warn"><b>Watch out:</b> the Bristol Channel has one of the biggest tidal ranges in the world, so most of the time it is many metres deeper than this, and the tide moves fast. Somerset Council warns of strong currents at Burnham, and says water at Berrow and Brean is best reached 2 hours either side of high tide.</p>
+ <p class="small">Lines are drawn from seabed data with about 115 m detail, so treat them as a rough guide, not for navigation.</p>
+ <p class="small">Source: <a href="${EMO[1]}">${EMO[0]}</a> and <a href="${SBW[1]}">${SBW[0]}</a>. Checked 10 Dec 2026.</p>`;
+ $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
+const showProm=k=>{const p=P[k];sel=null;paint();
+ one.hidden=false;$('msg').hidden=true;
+ one.innerHTML=`<div class="one-top"><div><h2>${p.name}</h2><p class="small" style="margin:4px 0 10px">${p.span}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
+ ${p.ok?'<span class="badge" data-v="lead">On lead</span> <span class="small">At all times</span>':'<span class="badge" data-v="unk">Not confirmed</span>'}
+ <p>${p.txt}</p>${srcLine(p.src)}`;
+ $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 const select=(id,fly)=>{sel=id;
  one.hidden=!id;if(id){$('msg').hidden=true;showOne(id);if(snap===0)setSnap(1);body.scrollTop=0}
  paint();if(id&&fly)fit(BB[id],true,15)};
@@ -238,19 +283,26 @@ const until=(t,d)=>{if(!t)return'';const a=new Date(d.getFullYear(),d.getMonth()
  return ' until '+(days===0?hf(t.getHours()):days===1?'tomorrow, '+hf(t.getHours()):t.getDate()+' '+MON[t.getMonth()])};
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const HEAD={off:'off lead',lead:'on lead',no:'no dogs'};
-const answer=()=>{const d=pick(),list=ids.filter(id=>VIS.has(id)),big=$('ans'),sub=$('ansSub');
+/* VW: how much of each stretch is on screen, in metres of coast, clear of the top bar and the sheet (set by inView) */
+const VW={};
+const nameList=(ns,d,showUntil)=>ns.length>3?ns.length+' stretches':andList(ns.map(id=>{const t=showUntil&&nextChange(Z[id],d);return Z[id].name+(t?` (${until(t,d).slice(1)})`:'')}));
+const answer=()=>{const d=pick(),list=ids.filter(id=>VIS.has(id)&&(VW[id]??1)>0),big=$('ans'),sub=$('ansSub');
  if(!list.length){big.dataset.v='';big.textContent='No beaches in this bit of map';sub.textContent='Search for one, or tap the locate button to find the nearest.';return}
- const by={off:[],lead:[],no:[]};for(const id of list)by[st(Z[id],d)].push(id);
- const main=['off','no','lead'].reduce((a,k)=>by[k].length>by[a].length?k:a,'off');big.dataset.v=main;
+ const by={off:[],lead:[],no:[]},len={off:0,lead:0,no:0};for(const id of list){const v=st(Z[id],d);by[v].push(id);len[v]+=VW[id]??1}
+ const tot=len.off+len.lead+len.no,main=['off','no','lead'].reduce((a,k)=>len[k]>len[a]?k:a,'off');
  const many=list.length>1;
- if(by[main].length===list.length){
+ if(by[main].length===list.length){big.dataset.v=main;
   big.textContent=main==='off'?(many?'Off lead all along here':'Off lead here'):main==='lead'?'On lead here':(many?'No dogs on these beaches':'No dogs here');
   const t=list.map(id=>nextChange(Z[id],d)).filter(Boolean).sort((a,b)=>a-b)[0];
   sub.innerHTML=t?`Until ${until(t,d).replace(' until ','')}, when the rules change. Tap a beach for details.`:'All year round. Tap a beach for details.';return}
- big.textContent='Mostly '+HEAD[main]+' here';
- /* "Except no dogs at Weston Marine Lake and Weston main beach (until 7 pm)." */
- sub.innerHTML='Except '+['no','lead','off'].filter(k=>k!==main&&by[k].length).map(k=>{const ns=by[k];
-  return `<b>${HEAD[k]}</b> at `+(ns.length>3?ns.length+' stretches':andList(ns.map(id=>{const t=nextChange(Z[id],d);return Z[id].name+(t?` (${until(t,d).slice(1)})`:'')})))}).join(', and ')+'.'};
+ /* only say "mostly" when that rule covers at least three quarters of the beach on screen */
+ if(len[main]/tot>=.75){big.dataset.v=main;big.textContent='Mostly '+HEAD[main]+' here';
+  /* "Except no dogs at Weston Marine Lake and Weston main beach (until 7 pm)." */
+  sub.innerHTML='Except '+['no','lead','off'].filter(k=>k!==main&&by[k].length).map(k=>`<b>${HEAD[k]}</b> at `+nameList(by[k],d,true)).join(', and ')+'.';return}
+ /* otherwise it's a real mix: say so, and list each rule, strictest first */
+ big.dataset.v='';big.textContent='Rules change along here';
+ sub.innerHTML=['no','lead','off'].filter(k=>by[k].length).map((k,i)=>{const w=i?HEAD[k]:HEAD[k][0].toUpperCase()+HEAD[k].slice(1);
+  return `<b>${w}</b> at `+nameList(by[k],d,k!=='off')}).join('; ')+'.'};
 
 const render=()=>{const d=pick();$('hourOut').textContent=hf(+hour.value);
  for(const id of ids){const z=Z[id],v=st(z,d);
@@ -324,9 +376,9 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  const base=new URL('.',location.href).href,dark=matchMedia('(prefers-color-scheme:dark)').matches;
  const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
  /* "Seaside" style (map-style/seaside-style-spec.md): quiet inland, bright coastal band, sand and rule colours on top */
- const C=dark?{sea:'#102027',land:'#181d1b',band:'#232a27',mud:'#2e2c22',dots:'#4a4533',sand:'#4b4128',coast:'#4d7480',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#86aeb8',
+ const C=dark?{sea:'#102027',land:'#181d1b',band:'#232a27',mud:'#2e2c22',dots:'#4a4533',sand:'#4b4128',coast:'#4d7480',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#86aeb8',depth:'#86aeb8',
    off:'#2bbf9e',lead:'#f2b33d',no:'#ff6655',major:'#3b4340',majorCase:'#2c3330',minor:'#2a312e',minorCase:'#1f2523',path:'#3a362c',green:'#1c2420',wood:'#1d2621',bld:'#262d2a'}
-  :{sea:'#cfdfe2',land:'#f1eee6',band:'#fdfaf2',mud:'#ece3cf',dots:'#d6c7a4',sand:'#f5d996',coast:'#5f8590',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#3f6a76',
+  :{sea:'#cfdfe2',land:'#f1eee6',band:'#fdfaf2',mud:'#ece3cf',dots:'#d6c7a4',sand:'#f5d996',coast:'#5f8590',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#3f6a76',depth:'#28404d',
    off:'#0e8a73',lead:'#e3a008',no:'#d7392b',major:'#d6d2c8',majorCase:'#c9c4b8',minor:'#fbf9f3',minorCase:'#e3ddcf',path:'#d9cfba',green:'#e6eadb',wood:'#dfe6d3',bld:'#e6e1d6'};
  const flavor={...basemaps.namedFlavor(dark?'dark':'light'),
   background:C.sea,water:C.sea,earth:C.land,sand:C.sand,beach:C.sand,pier:C.pier,glacier:C.land,
@@ -347,36 +399,107 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const under=[];
   if(D.band){src.bandFar={type:'geojson',data:D.band.far};src.bandNear={type:'geojson',data:D.band.near};
    under.push({id:'band-far',type:'fill',source:'bandFar',paint:{'fill-color':C.band,'fill-opacity':.5}},{id:'band-near',type:'fill',source:'bandNear',paint:{'fill-color':C.band}})}
-  if(D.mud){src.mud={type:'geojson',data:D.mud};
-   under.push({id:'mud',type:'fill',source:'mud',paint:{'fill-color':C.mud}},{id:'mud-dots',type:'fill',source:'mud',paint:{'fill-pattern':'dots'}})}
   add('earth',...under);
-  /* 2. coastline hairline */
-  add('water',{id:'coastline',type:'line',source:'pm','source-layer':'water',filter:['==',['geometry-type'],'Polygon'],minzoom:9,paint:{'line-color':C.coast,'line-width':['interpolate',['linear'],['zoom'],9,.4,15,1],'line-opacity':.7}});
+  /* mud flats sit over the sea (OSM's sea reaches the high-water line), then the coastline hairline
+     and, as in style option B, a dashed and a dotted depth line further out */
+  const sea=[];
+  if(D.mud){src.mud={type:'geojson',data:D.mud};
+   sea.push({id:'mud',type:'fill',source:'mud',paint:{'fill-color':C.mud}},{id:'mud-dots',type:'fill',source:'mud',paint:{'fill-pattern':'dots'}})}
+  sea.push({id:'coastline',type:'line',source:'pm','source-layer':'water',filter:['==',['geometry-type'],'Polygon'],minzoom:9,paint:{'line-color':C.coast,'line-width':['interpolate',['linear'],['zoom'],9,.4,15,1],'line-opacity':.7}});
+  /* depth lines from EMODnet's seabed grid (build_zones.py): the lowest-tide line (0 m below LAT) solid,
+     then 2 m dashed and 5 m dotted, each fainter, as in style option B, with small labels along them */
+  const DEP={0:{o:.3,t:'Lowest tide'},2:{o:.24,dash:[5,3.75],t:'2 m'},5:{o:.2,dash:[1.25,3.75],t:'5 m'}};
+  (D.depth||[]).forEach((d,i)=>{const s=DEP[d.m];if(!s)return;
+   src['depth'+i]={type:'geojson',data:{type:'Feature',properties:{m:d.m},geometry:d.geom},...(i?{}:{attribution:'Depths <a href="https://emodnet.ec.europa.eu/bathymetry">EMODnet Bathymetry</a>'})};
+   sea.push({id:'depth'+i,type:'line',source:'depth'+i,minzoom:9,paint:{'line-color':C.depth,'line-opacity':s.o*(dark?1.25:1),
+    'line-width':['interpolate',['linear'],['zoom'],9,.5,13,.7,16,1],...(s.dash?{'line-dasharray':s.dash}:{})}},
+    {id:'depth'+i+'-lbl',type:'symbol',source:'depth'+i,minzoom:11.5,layout:{'symbol-placement':'line','symbol-spacing':320,'text-field':s.t,
+     'text-font':['Noto Sans Italic'],'text-size':10,'text-max-angle':60,'text-padding':6},
+     paint:{'text-color':C.depth,'text-opacity':dark?.6:.5,'text-halo-color':C.sea,'text-halo-width':1.4}})});
+  /* high-tide line along our beaches (OSM coastline = mean high water springs), with a label; drawn over the beach areas below */
+  const hwL=[];
+  if(D.highwater){src.hw={type:'geojson',data:{type:'Feature',properties:{},geometry:D.highwater}};
+   hwL.push({id:'hw-case',type:'line',source:'hw',minzoom:12,layout:{'line-join':'round'},paint:{'line-color':C.edge,'line-opacity':.6,'line-width':['interpolate',['linear'],['zoom'],12,2.5,14,3.5,17,5]}},
+    {id:'hw',type:'line',source:'hw',minzoom:10,layout:{'line-join':'round'},paint:{'line-color':C.depth,'line-opacity':dark?.95:.9,'line-width':['interpolate',['linear'],['zoom'],10,.8,14,1.6,17,2.6]}},
+    {id:'hw-lbl',type:'symbol',source:'hw',minzoom:13,layout:{'symbol-placement':'line','symbol-spacing':360,'text-field':'High tide','text-font':['Noto Sans Italic'],'text-size':10.5,
+     'text-max-angle':45,'text-offset':[0,.8],'text-padding':6},paint:{'text-color':C.depth,'text-halo-color':C.edge,'text-halo-width':1.6}})}
+  add('water',...sea);
+  /* water names (OSM bays, plus the Bristol Channel placed in deep water by build_zones.py), italic as in the mockups */
+  if(D.waterlabels){src.wlab={type:'geojson',data:D.waterlabels};
+   add('water_label_ocean',...[[0,9,14],[1,11,12.5]].map(([r,mz,sz])=>({id:'water-names'+r,type:'symbol',source:'wlab',minzoom:mz,filter:['==',['get','r'],r],
+    layout:{'text-field':['get','n'],'text-font':['Noto Sans Italic'],'text-size':sz,'text-letter-spacing':.06,'text-max-width':8,...(r?{'text-anchor':'right','text-offset':[-.6,0]}:{})},
+    paint:{'text-color':C.water,'text-opacity':dark?.85:.8,'text-halo-color':C.sea,'text-halo-width':1.5}})))}
+  /* fade the land more than ~1.5 km from a stretch; drawn under the sea so the water and mud stay clear */
+  if(D.mask){src.mask={type:'geojson',data:D.mask};L.splice(at('water'),0,{id:'mask',type:'fill',source:'mask',paint:{'fill-color':C.land,'fill-opacity':.55}})}
   /* 3-6. rule areas, then piers on top of them; all before the labels */
-  const col=['match',['get','v'],'lead',C.lead,'no',C.no,C.off],firstLabel=L.find(l=>l.type==='symbol').id,mid=[];
-  if(D.mask){src.mask={type:'geojson',data:D.mask};mid.push({id:'mask',type:'fill',source:'mask',paint:{'fill-color':C.land,'fill-opacity':.45}})}
-  const inset=['interpolate',['linear'],['zoom'],11,0,14,-1.25];
+  const col=['match',['get','v'],'lead',C.lead,'no',C.no,C.off],firstLabel=L.find(l=>l.type==='symbol'&&l.source==='pm').id,mid=[];
+  const inset=['interpolate',['linear'],['zoom'],10,1.5,14,1.25]; /* half the outline width, so each outline sits just inside its own area (positive = right of the line, which is inside for these rings on screen) */
   mid.push(
    {id:'z-fill',type:'fill',source:'zones',filter:['!=',['get','v'],'no'],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
    {id:'z-nofill',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-color':C.no,'fill-opacity':.18}},
    {id:'z-hatch',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-pattern':'stripes'}},
    {id:'z-line',type:'line',source:'zones',layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
+   /* the high-tide line goes over the beach areas, so it shows how much sand is left at high tide, but under the piers */
+   ...hwL,
    ...piers.map(l=>l.type==='fill'?{...l,paint:{'fill-color':C.pier}}:{...l,paint:{...l.paint,'line-color':C.pier}}),
    ...piers.filter(l=>l.type==='fill').map(l=>({...l,id:'pier-edge',type:'line',paint:{'line-color':C.edge,'line-width':1}})));
+  /* Burnham's jetty, drawn like the piers, over the break between areas 1 and 2 */
+  if(D.jetty){src.jetty={type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:D.jetty}}};
+   mid.push({id:'jetty-edge',type:'line',source:'jetty',minzoom:13,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.edge,'line-width':['interpolate',['exponential',2],['zoom'],13,2.5,18,16]}},
+    {id:'jetty',type:'line',source:'jetty',minzoom:13,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.pier,'line-width':['interpolate',['exponential',2],['zoom'],13,1.5,18,13]}})}
+  /* 6. promenades: solid amber with a light edge when the lead rule is confirmed; a grey dashed line when it isn't.
+     Weston's is a paved area in OSM: its outline reads as a line when zoomed out and it fills in when zoomed in. */
+  if(D.proms){src.proms={type:'geojson',data:{type:'FeatureCollection',features:Object.entries(D.proms).filter(([k])=>P[k]).map(([k,g])=>({type:'Feature',properties:{id:k,ok:P[k].ok?1:0},geometry:g}))}};
+   const ok=['==',['get','ok'],1],w=['interpolate',['linear'],['zoom'],11,2,14,3,16,2];
+   mid.push({id:'prom-edge',type:'line',source:'proms',filter:ok,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':C.edge,'line-width':['interpolate',['linear'],['zoom'],11,4,14,5.5,16,4]}},
+    {id:'prom-fill',type:'fill',source:'proms',filter:['all',ok,['==',['geometry-type'],'Polygon']],minzoom:14,paint:{'fill-color':C.lead,'fill-opacity':['interpolate',['linear'],['zoom'],14,0,15,.85]}},
+    {id:'prom-line',type:'line',source:'proms',filter:ok,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':C.lead,'line-width':w}},
+    {id:'prom-unk',type:'line',source:'proms',filter:['==',['get','ok'],0],layout:{'line-join':'round'},paint:{'line-color':C.label,'line-width':['interpolate',['linear'],['zoom'],11,1.5,17,4],'line-dasharray':[2,1.5]}})}
+  /* 7. car parks, bus stops and ways onto the sand: small grey-blue icons, near the coast, zoomed in */
+  if(D.places){src.places={type:'geojson',data:D.places};
+   const ic={'icon-image':['match',['get','k'],'parking','i-parking','bus','i-bus','i-access'],'icon-size':['interpolate',['linear'],['zoom'],14,.75,17,1],'icon-padding':1};
+   mid.push({id:'places',type:'symbol',source:'places',minzoom:14,filter:['!=',['get','k'],'access'],layout:ic},
+    {id:'access',type:'symbol',source:'places',minzoom:15,filter:['==',['get','k'],'access'],layout:{...ic,'icon-allow-overlap':true}})}
+  /* 8. hazard markers */
+  if(D.hazards){src.hazards={type:'geojson',data:{type:'FeatureCollection',features:Object.entries(D.hazards).filter(([k])=>H[k]).map(([k,c])=>({type:'Feature',properties:{id:k},geometry:{type:'Point',coordinates:c}}))}};
+   mid.push({id:'hazards',type:'symbol',source:'hazards',minzoom:10.5,layout:{'icon-image':'i-hazard','icon-size':['interpolate',['linear'],['zoom'],11,.8,15,1.1],'icon-allow-overlap':true}})}
   L.splice(at(firstLabel),0,...mid);
   /* 10. selected stretch and the location dot, above the labels */
   L.push({id:'z-sel-halo',type:'line',source:'zones',filter:['==',['get','s'],1],layout:{'line-join':'round'},paint:{'line-color':C.band,'line-width':8,'line-opacity':.9}},
    {id:'z-sel',type:'line',source:'zones',filter:['==',['get','s'],1],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':4}},
    {id:'me',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#2a6fdb','circle-stroke-color':'#fff','circle-stroke-width':2.5}});
+  /* icons (car parks, bus stops, access points, hazards) go on top of everything except the location dot,
+     which also gives them first place over the base map's labels when space is tight */
+  const iconL=['places','access','hazards'].filter(id=>at(id)>=0).map(id=>L.splice(at(id),1)[0]);
+  L.splice(at('me'),0,...iconL);
   map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
    style:{version:8,glyphs:base+'fonts/{fontstack}/{range}.pbf',sprite:base+'sprites/'+(dark?'dark':'light'),sources:src,layers:L}});
   map.touchZoomRotate.disableRotation();
-  map.addControl(new maplibregl.AttributionControl({compact:false}),wide.matches?'bottom-right':'top-right');
+  /* attribution: shown when the map opens, then folded into a small "i" button after 5 seconds or the first move (OSMF attribution guidelines) */
+  map.addControl(new maplibregl.AttributionControl({compact:true}),wide.matches?'bottom-right':'top-right');
+  const fold=()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open')}};
+  setTimeout(fold,5000);map.on('movestart',e=>{if(e.originalEvent)fold()});
   if(wide.matches)map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
   map.on('styleimagemissing',e=>{if(!map.hasImage(e.id))map.addImage(e.id,{width:1,height:1,data:new Uint8Array(4)})});
+  for(const [k,img] of Object.entries(icons()))map.addImage(k,img,{pixelRatio:2});
   map.addImage('stripes',pattern(20,(x,y)=>(((x-y)%20+20)%20)<8.5?C.no:null),{pixelRatio:2});
   map.addImage('dots',pattern(16,(x,y)=>{const d=(a,b)=>Math.hypot(x+.5-a,y+.5-b);return d(4,4)<1.8||d(12,12)<1.8?C.dots:null}),{pixelRatio:2});
   return new Promise(r=>map.once('load',()=>r(D)))});
+ /* the place icons, drawn at 2x: grey-blue badges with a white glyph */
+ function icons(){const ink=dark?'#8fb0b8':'#5f7f8a',bg=dark?'#102027':'#fff',out={};
+  const mk=(name,shape,draw)=>{const n=36,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');
+   g.fillStyle=ink;g.strokeStyle=bg;g.lineWidth=3;g.beginPath();if(shape==='sq')g.roundRect(3,3,n-6,n-6,7);else g.arc(n/2,n/2,n/2-3,0,7);g.fill();g.stroke();
+   g.fillStyle=g.strokeStyle=bg;g.lineWidth=3;g.lineCap=g.lineJoin='round';draw(g);out[name]={width:n,height:n,data:new Uint8Array(g.getImageData(0,0,n,n).data.buffer)}};
+  mk('i-parking','sq',g=>{g.font='bold 22px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('P',18,19.5)});
+  mk('i-bus','sq',g=>{g.beginPath();g.roundRect(10,8,16,17,3);g.fill();g.fillStyle=ink;g.fillRect(12.5,11,11,6);g.fillStyle=bg;g.fillRect(11,25,4,4);g.fillRect(21,25,4,4)});
+  /* hazard: a dark triangle with "!" in a white circle (light triangle in a dark circle in dark mode) */
+  {const n=44,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),fg=dark?'#eef1ec':'#1d2623',bg2=dark?'#1c2321':'#fff';
+   g.fillStyle=bg2;g.strokeStyle=dark?'#343c39':'#e4dccb';g.lineWidth=2;g.beginPath();g.arc(22,22,20,0,7);g.fill();g.stroke();
+   g.fillStyle=fg;g.strokeStyle=fg;g.lineJoin='round';g.lineWidth=3;g.beginPath();g.moveTo(22,9);g.lineTo(35,31);g.lineTo(9,31);g.closePath();g.fill();g.stroke();
+   g.strokeStyle=bg2;g.lineCap='round';g.lineWidth=3.2;g.beginPath();g.moveTo(22,16.5);g.lineTo(22,23.5);g.stroke();g.fillStyle=bg2;g.beginPath();g.arc(22,28,1.8,0,7);g.fill();
+   out['i-hazard']={width:n,height:n,data:new Uint8Array(g.getImageData(0,0,n,n).data.buffer)}}
+  mk('i-access','ci',g=>{g.beginPath();g.moveTo(10,12);g.lineTo(16,12);g.lineTo(16,18);g.lineTo(21,18);g.lineTo(21,24);g.lineTo(27,24);g.stroke()});
+  return out}
  /* small repeating images for the "no dogs" stripes and the mud dots */
  function pattern(n,f){const a=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=f(x,y);if(c)a.set([1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).concat(255),(y*n+x)*4)}return {width:n,height:n,data:a}}
  ready.then(D=>{
@@ -386,15 +509,27 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   /* soft limits: pan a little beyond the covered coast, no further */
   const all=union(ids);BOUND=[[all[0][0]-.3,all[0][1]-.09],[all[1][0]+.3,all[1][1]+.09]];map.setMaxBounds(BOUND);
   const zl=['z-fill','z-nofill'];
-  map.on('click',e=>{const f=map.queryRenderedFeatures([[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],{layers:zl})[0];select(f?f.properties.id:null)});
-  map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:zl}).length?'pointer':''});
+  const pl=['prom-fill','prom-line','prom-unk'].filter(l=>map.getLayer(l)),hl=map.getLayer('hazards')?['hazards']:[];
+  const dl=[0,1,2].map(i=>'depth'+i).filter(l=>map.getLayer(l));
+  map.on('click',e=>{const bx=[[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],pr=pl.length&&map.queryRenderedFeatures(bx,{layers:pl})[0];
+   const hz=hl.length&&map.queryRenderedFeatures([[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]],{layers:hl})[0];if(hz)return showHaz(hz.properties.id);
+   if(pr)return showProm(pr.properties.id);const f=map.queryRenderedFeatures(bx,{layers:zl})[0];if(f)return select(f.properties.id);
+   const dp=dl.length&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:dl})[0];if(dp)return showDepth(dp.properties.m);
+   const hw=map.getLayer('hw')&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['hw']})[0];if(hw)return showHW();select(null)});
+  map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:[...zl,...pl,...hl,...dl]}).length?'pointer':''});
   const inView=()=>{const b=map.getBounds();let n=0;
    for(const id of ids){const z=BB[id],on=!!z&&z[0][0]<=b.getEast()&&z[1][0]>=b.getWest()&&z[0][1]<=b.getNorth()&&z[1][1]>=b.getSouth();n+=on;if(on)VIS.add(id);else VIS.delete(id);document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
+   /* the part of the map people can actually see: below the top bar, above the sheet's peek */
+   const p=padFor(false),c=map.getContainer(),tl=map.unproject([p.left,p.top]),br=map.unproject([c.clientWidth-p.right,c.clientHeight-p.bottom+20]);
+   const W=Math.min(tl.lng,br.lng),E=Math.max(tl.lng,br.lng),S=Math.min(tl.lat,br.lat),N=Math.max(tl.lat,br.lat),kx=111320*Math.cos(51.3*Math.PI/180);
+   for(const id of ids){const z=BB[id];if(!z){VW[id]=0;continue}
+    const dx=Math.max(0,Math.min(E,z[1][0])-Math.max(W,z[0][0]))*kx,dy=Math.max(0,Math.min(N,z[1][1])-Math.max(S,z[0][1]))*111320;
+    VW[id]=Math.min(dx,dy)>0||(dx>0&&z[0][1]===z[1][1])||(dy>0&&z[0][0]===z[1][0])?Math.max(dx,dy):0}
    $('cnt').textContent=n===ids.length?ids.length:`${n} in view`;$('none').hidden=n>0;answer()};
   map.on('moveend',inView);
   map.fitBounds(all,{padding:padFor(false),duration:0});inView();
   render();
- }).catch(()=>{$('ans').textContent='Couldn’t load the beach shapes';$('ansSub').textContent='Check your connection and reload the page.'});
+ }).catch(e=>{console.error(e);$('ans').textContent='Couldn’t load the beach shapes';$('ansSub').textContent='Check your connection and reload the page.'});
 }
 }
 </script>

@@ -1,5 +1,5 @@
 import json, sys
-from shapely.geometry import Polygon, LineString, box, mapping, MultiPolygon
+from shapely.geometry import Polygon, LineString, box, mapping, MultiPolygon, MultiLineString, Point
 from shapely.ops import polygonize, unary_union, linemerge
 from shapely.geometry.polygon import orient
 from pyproj import Transformer
@@ -27,25 +27,87 @@ near = transform(to_ll, transform(to_m, coast).buffer(180))
 cm = transform(to_m, coast)
 seaband = transform(to_ll, unary_union([ln.simplify(2).buffer(-110, single_sided=True).buffer(0) for ln in getattr(cm, 'geoms', [cm]) if ln.bounds[1] < 150500 and ln.bounds[3] > 147000]))
 bur = unary_union([berrow, way_poly(227693013), way_poly(682494006), band(seaband, 51.2270, 51.2425, -3.0035, -2.995)])
+# close the gaps between the mapped upper beach and the strip along the shore once,
+# for all of Burnham, before cutting it into areas, so neighbouring areas meet exactly
+bur = transform(to_ll, transform(to_m, bur).buffer(45).buffer(-45))
+# Stretches are cut from each run of beach at the landmark the council names
+# (Grand Pier, Royal Sands, Maddocks Slade, the Pavilion, the Jetty). Each cut is a
+# straight line at right angles to the shore where the landmark meets it (the Grand
+# Pier break runs along the pier itself), so the
+# breaks run straight down the beach instead of along a line of latitude.
+cm_lines = list(getattr(cm, 'geoms', [cm]))
+def cut_at(lat, near_lon):
+    # the point on the coastline at this latitude, closest to the beach
+    lat_m = transform(to_m, LineString([(-3.2, lat), (-2.8, lat)]))
+    hits = cm.intersection(lat_m)
+    pts = [p for p in getattr(hits, 'geoms', [hits]) if p.geom_type == 'Point']
+    ref = transform(to_m, Point(near_lon, lat))
+    q = min(pts, key=lambda p: p.distance(ref)) if pts else ref
+    ln = min(cm_lines, key=lambda l: l.distance(q)); dq = ln.project(q)
+    a, b = ln.interpolate(max(dq - 150, 0)), ln.interpolate(min(dq + 150, ln.length))
+    tx, ty = b.x - a.x, b.y - a.y; n = (tx * tx + ty * ty) ** .5; tx, ty = tx / n, ty / n
+    nx, ny = -ty, tx  # at right angles to the shore
+    return LineString([(q.x - nx * 4000, q.y - ny * 4000), (q.x + nx * 4000, q.y + ny * 4000)])
+def north_of(line):
+    cs = list(line.coords)
+    if cs[0][0] > cs[-1][0]: cs = cs[::-1]
+    return Polygon(cs + [(cs[-1][0], cs[-1][1] + 30000), (cs[0][0], cs[0][1] + 30000)])
+def piece(chain, s_cut, n_cut, s_lat, n_lat):
+    g = transform(to_m, band(chain, s_lat, n_lat))
+    if s_cut is not None: g = g.intersection(north_of(s_cut))
+    if n_cut is not None: g = g.difference(north_of(n_cut))
+    return transform(to_ll, g)
+C = {k: cut_at(lat, lon) for k, (lat, lon) in {
+    'grandpier': (51.3478, -2.983), 'royalsands': (51.3345, -2.985),
+    'maddocks': (51.2419, -2.999), 'pavilion': (51.2371, -2.999), 'jetty': (51.2343, -3.000)}.items()}
+# The Grand Pier is mapped as an area: break along its middle, in the pier's own direction.
+gp = transform(to_m, way_poly(30751432))
+r = list(gp.minimum_rotated_rectangle.exterior.coords)
+e1, e2 = (r[0], r[1]), (r[1], r[2])
+ax = max((e1, e2), key=lambda e: (e[1][0] - e[0][0]) ** 2 + (e[1][1] - e[0][1]) ** 2)
+ux, uy = ax[1][0] - ax[0][0], ax[1][1] - ax[0][1]; n = (ux * ux + uy * uy) ** .5; ux, uy = ux / n, uy / n
+if ux < 0: ux, uy = -ux, -uy
+c = gp.minimum_rotated_rectangle.centroid
+C['grandpier'] = LineString([(c.x - ux * 4000, c.y - uy * 4000), (c.x + ux * 4000, c.y + uy * 4000)])
+# Burnham's jetty is mapped as the emergency-access way that runs out along it
+# (way 893658630): break along that line.
+jt = E.get(('way', 893658630)); jetty_ll = None
+if jt:
+    a_ = transform(to_m, Point(jt['geometry'][0]['lon'], jt['geometry'][0]['lat']))
+    b_ = transform(to_m, Point(jt['geometry'][-1]['lon'], jt['geometry'][-1]['lat']))
+    ux, uy = b_.x - a_.x, b_.y - a_.y; n = (ux * ux + uy * uy) ** .5; ux, uy = ux / n, uy / n
+    jm = [tuple(transform(to_m, Point(p['lon'], p['lat'])).coords[0]) for p in jt['geometry']]
+    # follow the jetty's own bends, carried on straight past both ends
+    C['jetty'] = LineString([(a_.x - ux * 4000, a_.y - uy * 4000)] + jm + [(b_.x + ux * 4000, b_.y + uy * 4000)])
+    jetty_ll = [[round(p['lon'], 6), round(p['lat'], 6)] for p in jt['geometry']]
+else: print('jetty way missing, using a cut at right angles to the shore')
+# Burnham's runs: the mapped Berrow beach joined to the strip along the shore
+south = unary_union([berrow, bur])
 Z = {
  'sandbay': rel_poly(544562),
  'marine': unary_union([rel_poly(9197522), way_poly(661613455)]),
- 'north': band(weston, 51.3478, 51.36),
- 'main': band(weston, 51.3345, 51.3478),
- 'uphill': band(weston, 51.30, 51.3345),
- 'brean': band(berrow, 51.2419, 51.33),
- 'b3': band(bur, 51.2371, 51.2419),
- 'b1': band(bur, 51.2347, 51.2371),
- 'b2': band(bur, 51.2270, 51.2347),
+ 'north': piece(weston, C['grandpier'], None, 51.30, 51.36),
+ 'main': piece(weston, C['royalsands'], C['grandpier'], 51.30, 51.36),
+ 'uphill': piece(weston, None, C['royalsands'], 51.30, 51.36),
+ 'brean': piece(south, C['maddocks'], None, 51.20, 51.33),
+ 'b3': piece(south, C['pavilion'], C['maddocks'], 51.20, 51.33),
+ 'b1': piece(south, C['jetty'], C['pavilion'], 51.20, 51.33),
+ 'b2': piece(south, None, C['jetty'], 51.2270, 51.33),
 }
+# the light seams drawn where two stretches meet
+seams = []
+for chain, cuts in ((weston, ('grandpier', 'royalsands')), (south, ('maddocks', 'pavilion', 'jetty'))):
+    cg = transform(to_m, chain)
+    for k in cuts:
+        sg = C[k].intersection(cg)
+        seams += [l for l in getattr(sg, 'geoms', [sg]) if l.geom_type == 'LineString']
 res = {'zones': {}}
 for k, g in Z.items():
     gm = transform(to_m, g)
     if k in ('b3', 'b1', 'b2'):
-        # close the gaps between the mapped upper beach and the strip along the shore,
-        # then trim back to the zone's own latitude band
-        s_, n_ = {'b3': (51.2371, 51.2419), 'b1': (51.2347, 51.2371), 'b2': (51.2270, 51.2347)}[k]
-        gm = gm.buffer(45).buffer(-45).intersection(transform(to_m, box(-3.2, s_, -2.8, n_)))
+        # drop slivers (the gaps were closed on the whole of Burnham above)
+        gm = unary_union([p for p in getattr(gm, 'geoms', [gm]) if p.area > 500])
+    if k in ('brean', 'north', 'main', 'uphill'):
         gm = unary_union([p for p in getattr(gm, 'geoms', [gm]) if p.area > 500])
     # length along the shore: north-south extent is a fair proxy on this coast
     minx, miny, maxx, maxy = gm.bounds
@@ -55,6 +117,66 @@ for k, g in Z.items():
     m = json.loads(json.dumps(mapping(gs)), parse_float=lambda s: round(float(s), 5))
     res['zones'][k] = {'km': km, 'geom': m}
     print(k, gs.geom_type, round(gm.area / 1e4, 1), 'ha', km, 'km')
+# Promenades, drawn as on-lead lines. Weston: OSM's "The Promenade". Burnham: the
+# seafront footway along the Esplanade road (its lead rule is unconfirmed, so the
+# page draws it as unconfirmed). Footways within 20 m of the road for most of their
+# length count; crossings and stubs don't.
+def ways(f):
+    for e in d['elements']:
+        if e['type'] == 'way' and f(e.get('tags', {})):
+            yield e, transform(to_m, LineString([(p['lon'], p['lat']) for p in e['geometry']]))
+def esplanade(s_, n_):
+    road = unary_union([ln for e, ln in ways(lambda t: t.get('highway') and t.get('name') == 'Esplanade') if s_ <= e['geometry'][0]['lat'] <= n_])
+    near = road.buffer(20)
+    return [ln for e, ln in ways(lambda t: t.get('highway') in ('footway', 'pedestrian', 'path') and t.get('footway') != 'crossing')
+            if ln.length > 30 and s_ <= e['geometry'][0]['lat'] <= n_ and ln.intersection(near).length > .7 * ln.length]
+res['proms'] = {}
+for k, parts in (('weston', [ln for e, ln in ways(lambda t: t.get('name') == 'The Promenade' and t.get('highway'))]),
+                 ('burnham', esplanade(51.2270, 51.2425))):
+    if not parts: continue
+    # a closed way is a paved area (Weston's promenade is mapped as one): keep it as a polygon
+    if all(l.is_ring for l in parts):
+        g = unary_union([Polygon(l.coords).buffer(0) for l in parts]).simplify(1)
+        print('prom', k, 'area', round(g.area), 'm2')
+    else:
+        u = unary_union(parts)
+        g = linemerge(u) if u.geom_type == 'MultiLineString' else u
+        g = MultiLineString([l.simplify(1.5) for l in getattr(g, 'geoms', [g]) if l.length > 20])
+        print('prom', k, len(g.geoms), 'pieces', round(g.length / 1000, 2), 'km')
+    res['proms'][k] = json.loads(json.dumps(mapping(transform(to_ll, g))), parse_float=lambda s: round(float(s), 6))
+# Getting there and getting on the sand: car parks, bus stops and access points
+# (slipways, steps down to the beach, gates and entrances), as points.
+from shapely.geometry import Point
+shore_m = transform(to_m, unary_union(list(Z.values()) + [weston, berrow]))
+def pt_of(e):
+    if e['type'] == 'node': return Point(e['lon'], e['lat'])
+    if 'geometry' in e and e['geometry']:
+        g = LineString([(p['lon'], p['lat']) for p in e['geometry']]) if len(e['geometry']) > 1 else Point(e['geometry'][0]['lon'], e['geometry'][0]['lat'])
+        return g.centroid if g.geom_type == 'LineString' and not g.is_ring else (Polygon(g.coords).centroid if g.geom_type == 'LineString' else g)
+    if 'bounds' in e: b = e['bounds']; return Point((b['minlon'] + b['maxlon']) / 2, (b['minlat'] + b['maxlat']) / 2)
+feats = []
+for e in d['elements']:
+    t = e.get('tags', {}); kind = None
+    if t.get('amenity') == 'parking' and t.get('access', 'yes') not in ('private', 'no', 'customers') and t.get('parking') not in ('street_side', 'lane', 'on_kerb', 'half_on_kerb', 'garage_boxes'): kind = 'parking'
+    elif t.get('highway') == 'bus_stop': kind = 'bus'
+    elif t.get('leisure') == 'slipway' or t.get('highway') == 'steps' or t.get('barrier') in ('gate', 'entrance') or t.get('entrance'): kind = 'access'
+    if not kind: continue
+    if kind == 'access' and e['type'] == 'way' and t.get('highway') == 'steps':
+        ln = transform(to_m, LineString([(p['lon'], p['lat']) for p in e['geometry']]))
+        if ln.distance(shore_m) > 40: continue
+        a_, b_ = Point(ln.coords[0]), Point(ln.coords[-1])
+        pm = a_ if a_.distance(shore_m) < b_.distance(shore_m) else b_   # the end on the beach side
+    else:
+        pll = pt_of(e)
+        if pll is None: continue
+        pm = transform(to_m, pll)
+        lim = {'parking': 800, 'bus': 800, 'access': 60}[kind]
+        if pm.distance(shore_m) > lim: continue
+    pl = transform(to_ll, pm)
+    feats.append({'type': 'Feature', 'properties': {'k': kind, 'n': t.get('name', '')}, 'geometry': {'type': 'Point', 'coordinates': [round(pl.x, 6), round(pl.y, 6)]}})
+res['places'] = {'type': 'FeatureCollection', 'features': feats}
+from collections import Counter
+print('places', Counter(f['properties']['k'] for f in feats))
 # Tidal mud flats, drawn dotted under the beaches.
 mud = []
 for e in d['elements']:
@@ -64,6 +186,81 @@ for e in d['elements']:
 if mud:
     mm = transform(to_m, unary_union(mud)).simplify(8)
     res['mud'] = json.loads(json.dumps(mapping(transform(to_ll, mm))), parse_float=lambda s: round(float(s), 5))
+# Depth lines from EMODnet's seabed grid (data/bathy.tif, fetched by the "Fetch
+# seabed depths" workflow). Heights are metres above Lowest Astronomical Tide (LAT),
+# so the 0 m line is where the beach and mud stop drying out at the lowest tides,
+# and -2 / -5 m is the depth of water there at the lowest tides. The grid is about
+# 115 m, so the lines are a rough guide, smoothed a little. Drawn solid, dashed,
+# dotted as in style option B.
+import numpy as np, tifffile
+from shapely.geometry import Point
+from shapely.ops import nearest_points
+from skimage.measure import find_contours
+from scipy.ndimage import gaussian_filter, zoom
+tf = tifffile.TiffFile('data/bathy.tif')
+grid = tf.asarray().astype('float64')
+mt = tf.pages[0].tags[34264].value  # ModelTransformation: lon = x0 + col * sx, lat = y0 - row * sy
+sx, x0, sy, y0 = mt[0], mt[3], -mt[5], mt[7]
+up = 3  # resample to ~38 m cells before contouring, for smoother lines
+gz = gaussian_filter(zoom(grid, up, order=3), 1.2)
+# scipy's zoom maps output index i to input index i * (n - 1) / (N - 1)
+ky, kx = (grid.shape[0] - 1) / (gz.shape[0] - 1), (grid.shape[1] - 1) / (gz.shape[1] - 1)
+res['depth'] = []
+for lvl in (0, -2, -5):
+    keep = []
+    for c in find_contours(gz, lvl):
+        # pixel centres: row r, col c -> lat/lon
+        ll = [(x0 + (cc * kx + .5) * sx, y0 - (rr * ky + .5) * sy) for rr, cc in c]
+        ln = transform(to_m, LineString(ll))
+        if ln.length < 600: continue
+        # small closed loops are dips in the grid (pools on the beach), not the sea's edge
+        if ln.is_ring and ln.length < 3000: continue
+        keep.append(ln.simplify(6))
+    g = transform(to_ll, MultiLineString(keep))
+    res['depth'].append({'m': -lvl, 'geom': json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 5))})
+    print('depth', lvl, len(keep), 'lines', round(sum(l.length for l in keep) / 1000, 1), 'km')
+# High-tide line: the OSM coastline, which by OSM convention is the mean high-water
+# line at spring tides, kept only within 2 km of our stretches so it can be labelled.
+near_z = unary_union([transform(to_m, g).buffer(2000) for g in Z.values()])
+hw = cm.intersection(near_z).simplify(3)
+hw = [l for l in getattr(hw, 'geoms', [hw]) if l.geom_type == 'LineString' and l.length > 50]
+res['highwater'] = json.loads(json.dumps(mapping(transform(to_ll, MultiLineString(hw)))), parse_float=lambda s: round(float(s), 6))
+print('high water', len(hw), 'lines', round(sum(l.length for l in hw) / 1000, 1), 'km')
+# Water labels: bay names from OSM (natural=bay near the coast, not inland reservoir
+# bays). The OSM "Bristol Channel" shape's centre is far to the west, so its label
+# goes at the deepest point of our depth grid within ~1 km of a spot off Brean Down,
+# so it shows in the opening view.
+wl = []
+for e in d['elements']:
+    t = e.get('tags', {})
+    if t.get('natural') != 'bay' or not t.get('name') or t['name'] == 'Bristol Channel': continue
+    c = e.get('center') or {'lat': e.get('lat'), 'lon': e.get('lon')}
+    if c['lat'] is None: continue
+    pm = transform(to_m, Point(c['lon'], c['lat']))
+    if pm.distance(cm) > 1500: continue
+    # only the main bays, as in the mockups; the small coves crowd the beaches
+    if t['name'] not in ('Weston Bay', 'Sand Bay', 'Bridgwater Bay'): continue
+    big = True
+    wl.append({'type': 'Feature', 'properties': {'n': t['name'], 'r': 1 if big else 2}, 'geometry': {'type': 'Point', 'coordinates': [round(c['lon'], 5), round(c['lat'], 5)]}})
+r0, c0 = int((y0 - 51.31) / sy), int((-3.08 - x0) / sx)
+win = grid[r0 - 10:r0 + 10, c0 - 10:c0 + 10]
+rr, cc = np.unravel_index(np.argmin(win), win.shape)
+wl.append({'type': 'Feature', 'properties': {'n': 'Bristol Channel', 'r': 0}, 'geometry': {'type': 'Point', 'coordinates': [round(x0 + (c0 - 10 + cc + .5) * sx, 4), round(y0 - (r0 - 10 + rr + .5) * sy, 4)]}})
+res['waterlabels'] = {'type': 'FeatureCollection', 'features': wl}
+print('water labels', [(f['properties']['n'], f['properties']['r']) for f in wl])
+# Hazard markers sit on the OSM mud flats in each area: the point of the mud
+# nearest the middle of the area's beach, so the marker is in view with the beach.
+res['hazards'] = {}
+if mud:
+    mud_m = transform(to_m, unary_union(mud))
+    for hid, s_, n_, beach in (('weston-mud', 51.325, 51.36, Z['main']), ('berrow-mud', 51.245, 51.30, Z['brean']), ('burnham-mud', 51.227, 51.2425, Z['b1'])):
+        part = mud_m.intersection(transform(to_m, box(-3.2, s_, -2.8, n_)))
+        if part.is_empty: print('no mud for', hid); continue
+        c = transform(to_m, beach).centroid
+        q = nearest_points(part.buffer(-450) if not part.buffer(-450).is_empty else part, c)[0]
+        ll = transform(to_ll, q)
+        res['hazards'][hid] = [round(ll.x, 5), round(ll.y, 5)]
+    print('hazards', res['hazards'])
 # Coastal band: a lighter strip of land about 500 m deep that fades into inland.
 # The sea is drawn over its seaward half.
 res['band'] = {}
@@ -77,5 +274,7 @@ fx0, fy0, fx1, fy1 = focus.bounds
 outer = box(fx0 - 60000, fy0 - 60000, fx1 + 60000, fy1 + 60000)
 mask = transform(to_ll, outer.difference(focus))
 res['mask'] = json.loads(json.dumps(mapping(mask)), parse_float=lambda s: round(float(s), 5))
+res['jetty'] = jetty_ll
+res['seams'] = json.loads(json.dumps(mapping(transform(to_ll, MultiLineString(seams)))), parse_float=lambda s: round(float(s), 6))
 json.dump(res, open(out, 'w'), separators=(',', ':'))
 print('bytes', len(json.dumps(res, separators=(',', ':'))))
