@@ -2,7 +2,7 @@
   "version": 0.6,
   "generator": "Overpass API 0.7.62.11 87bfad18",
   "osm3s": {
-    "timestamp_osm_base": "2026-12-10T10:57:52Z",
+    "timestamp_osm_base": "2026-12-10T14:53:58Z",
     "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
   },
   "elements": [
@@ -65172,6 +65172,397 @@
     "operator:wikidata": "Q17016922",
     "parking": "surface",
     "type": "multipolygon"
+  }
+},
+{
+  "type": "node",
+  "id": 548942544,
+  "lat": 51.4517555,
+  "lon": -2.8532073,
+  "tags": {
+    "name": "Ladye Bay",
+    "natural": "bay",
+    "source": "OS 1:25k"
+  }
+},
+{
+  "type": "node",
+  "id": 548942547,
+  "lat": 51.4569085,
+  "lon": -2.8472864,
+  "tags": {
+    "name": "Margaret's Bay",
+    "natural": "bay",
+    "source": "OS 1:25k",
+    "wikidata": "Q31844995"
+  }
+},
+{
+  "type": "node",
+  "id": 548942549,
+  "lat": 51.4645764,
+  "lon": -2.8332144,
+  "tags": {
+    "name": "Pigeon House Bay",
+    "natural": "bay",
+    "source": "OS 1:25k"
+  }
+},
+{
+  "type": "node",
+  "id": 548942552,
+  "lat": 51.4672491,
+  "lon": -2.8259577,
+  "tags": {
+    "name": "Walton Bay",
+    "natural": "bay",
+    "source": "OS 1:25k"
+  }
+},
+{
+  "type": "node",
+  "id": 548942555,
+  "lat": 51.4715557,
+  "lon": -2.8204417,
+  "tags": {
+    "name": "Charlcombe Bay",
+    "natural": "bay",
+    "source": "OS 1:25k",
+    "wikidata": "Q31844997"
+  }
+},
+{
+  "type": "node",
+  "id": 548942558,
+  "lat": 51.4785951,
+  "lon": -2.8116896,
+  "tags": {
+    "is_in": "North Somerset, England, UK",
+    "name": "Redcliff Bay",
+    "natural": "bay",
+    "source": "OS 1:25k",
+    "wikidata": "Q31844998"
+  }
+},
+{
+  "type": "node",
+  "id": 612921670,
+  "lat": 51.3914737,
+  "lon": -3.2641428,
+  "tags": {
+    "name": "Jacksons Bay",
+    "natural": "bay",
+    "wikidata": "Q31845005"
+  }
+},
+{
+  "type": "node",
+  "id": 984666405,
+  "lat": 51.3830918,
+  "lon": -3.3655193,
+  "tags": {
+    "name": "Ffontygari Bay",
+    "name:cy": "Bae Ffontygari",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 993698349,
+  "lat": 51.3994061,
+  "lon": -3.1891204,
+  "tags": {
+    "name": "Ball Bay",
+    "natural": "bay",
+    "source": "OS_OpenData_StreetView"
+  }
+},
+{
+  "type": "node",
+  "id": 993698421,
+  "lat": 51.4016038,
+  "lon": -3.1855522,
+  "tags": {
+    "name": "St Mary's Well Bay",
+    "natural": "bay",
+    "source": "OS_OpenData_StreetView"
+  }
+},
+{
+  "type": "node",
+  "id": 993698554,
+  "lat": 51.3988428,
+  "lon": -3.1965492,
+  "tags": {
+    "name": "Swanbridge Bay",
+    "natural": "bay",
+    "source": "OS_OpenData_StreetView"
+  }
+},
+{
+  "type": "node",
+  "id": 993698610,
+  "lat": 51.3997754,
+  "lon": -3.2225683,
+  "tags": {
+    "name": "Sully Bay",
+    "name:cy": "Bae Sully",
+    "natural": "bay",
+    "source": "OS_OpenData_StreetView"
+  }
+},
+{
+  "type": "node",
+  "id": 993698930,
+  "lat": 51.3882163,
+  "lon": -3.2891681,
+  "tags": {
+    "name": "Watch House Bay",
+    "name:cy": "Bae'r Tŵr Gwylio",
+    "natural": "bay",
+    "source": "OS_OpenData_StreetView"
+  }
+},
+{
+  "type": "node",
+  "id": 993699086,
+  "lat": 51.3821814,
+  "lon": -3.3347705,
+  "tags": {
+    "name": "Dams Bay",
+    "natural": "bay",
+    "source": "OS_OpenData_StreetView"
+  }
+},
+{
+  "type": "node",
+  "id": 4843640547,
+  "lat": 51.3829862,
+  "lon": -3.3518950,
+  "tags": {
+    "name": "Newton Pool",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 5932809514,
+  "lat": 51.4897240,
+  "lon": -2.7807282,
+  "tags": {
+    "is_in": "North Somerset, England, UK",
+    "name": "Kilkenny Bay",
+    "natural": "bay",
+    "source": "OS OpenData StreetView",
+    "wikidata": "Q31844999"
+  }
+},
+{
+  "type": "node",
+  "id": 5932809515,
+  "lat": 51.4922916,
+  "lon": -2.7761634,
+  "tags": {
+    "is_in": "North Somerset, England, UK",
+    "name": "Woodhill Bay",
+    "natural": "bay",
+    "source": "OS OpenData StreetView",
+    "wikidata": "Q31845000"
+  }
+},
+{
+  "type": "node",
+  "id": 8358518974,
+  "lat": 51.3889586,
+  "lon": -3.2748949,
+  "tags": {
+    "name": "Whitmore Bay",
+    "natural": "bay",
+    "wikidata": "Q31845008"
+  }
+},
+{
+  "type": "node",
+  "id": 8359126297,
+  "lat": 51.3881030,
+  "lon": -3.2834459,
+  "tags": {
+    "name": "Little Island Bay",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 8359126298,
+  "lat": 51.3919571,
+  "lon": -3.2838492,
+  "tags": {
+    "name": "Old Harbour",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 9814906716,
+  "lat": 51.1818800,
+  "lon": -3.2788571,
+  "tags": {
+    "name": "St. Audries Bay",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 11036346930,
+  "lat": 51.5033417,
+  "lon": -2.7408287,
+  "tags": {
+    "name": "King Road",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 13763598117,
+  "lat": 51.3760490,
+  "lon": -2.9727111,
+  "tags": {
+    "name": "Sand Bay",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 13763598118,
+  "lat": 51.3595396,
+  "lon": -2.9872530,
+  "tags": {
+    "name": "Bathing Cove",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 13763598119,
+  "lat": 51.3576948,
+  "lon": -2.9926329,
+  "tags": {
+    "name": "Spring Cove",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 13763598124,
+  "lat": 51.3525649,
+  "lon": -2.9912955,
+  "tags": {
+    "name": "Glentworth Bay",
+    "natural": "bay"
+  }
+},
+{
+  "type": "node",
+  "id": 13763598125,
+  "lat": 51.3386211,
+  "lon": -2.9928427,
+  "tags": {
+    "name": "Weston Bay",
+    "natural": "bay",
+    "wikidata": "Q7989401"
+  }
+},
+{
+  "type": "way",
+  "id": 668036107,
+  "center": {
+    "lat": 51.3619622,
+    "lon": -3.7991952
+  },
+  "tags": {
+    "area": "yes",
+    "gns:dsg": "ESTY",
+    "gns:uni": "-2149683;9324936",
+    "name": "Bristol Channel",
+    "name:br": "Mor Havren",
+    "name:ca": "Canal de Bristol",
+    "name:cs": "Bristolský záliv",
+    "name:cy": "Môr Hafren",
+    "name:de": "Bristolkanal",
+    "name:en": "Bristol Channel",
+    "name:es": "Canal de Brístol",
+    "name:fr": "Canal de Bristol",
+    "name:it": "Canale di Bristol",
+    "name:nl": "Kanaal van Bristol",
+    "name:sk": "Bristolský záliv",
+    "natural": "bay",
+    "source": "GNS",
+    "source:name:br": "proper translation",
+    "wikidata": "Q188203",
+    "wikipedia": "en:Bristol Channel"
+  }
+},
+{
+  "type": "way",
+  "id": 1068818041,
+  "center": {
+    "lat": 51.3318046,
+    "lon": -2.6352825
+  },
+  "tags": {
+    "name": "Herons Green Bay",
+    "natural": "bay"
+  }
+},
+{
+  "type": "way",
+  "id": 1068818042,
+  "center": {
+    "lat": 51.3391611,
+    "lon": -2.6340597
+  },
+  "tags": {
+    "name": "Villice Bay",
+    "natural": "bay"
+  }
+},
+{
+  "type": "way",
+  "id": 1570427015,
+  "center": {
+    "lat": 51.4370919,
+    "lon": -2.8691512
+  },
+  "tags": {
+    "area": "yes",
+    "name": "Salthouse Bay",
+    "natural": "bay"
+  }
+},
+{
+  "type": "way",
+  "id": 1570427016,
+  "center": {
+    "lat": 51.4383708,
+    "lon": -2.8677784
+  },
+  "tags": {
+    "area": "yes",
+    "name": "Littleharp Bay",
+    "natural": "bay"
+  }
+},
+{
+  "type": "way",
+  "id": 1570427017,
+  "center": {
+    "lat": 51.4410679,
+    "lon": -2.8651716
+  },
+  "tags": {
+    "area": "yes",
+    "name": "Clevedon Bay",
+    "natural": "bay"
   }
 }
 
