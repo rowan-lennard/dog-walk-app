@@ -1,5 +1,5 @@
 import json, sys
-from shapely.geometry import Polygon, LineString, box, mapping, MultiPolygon
+from shapely.geometry import Polygon, LineString, box, mapping, MultiPolygon, MultiLineString
 from shapely.ops import polygonize, unary_union, linemerge
 from shapely.geometry.polygon import orient
 from pyproj import Transformer
@@ -64,6 +64,37 @@ for e in d['elements']:
 if mud:
     mm = transform(to_m, unary_union(mud)).simplify(8)
     res['mud'] = json.loads(json.dumps(mapping(transform(to_ll, mm))), parse_float=lambda s: round(float(s), 5))
+# Depth lines, as in style option B: two lines out to sea, about 250 m and 550 m
+# beyond the low-water edge (the coastline plus the mud flats). OSM coastlines
+# run with the sea on the right, which tells us which side of each line is sea.
+from shapely.geometry import Point
+from shapely.ops import nearest_points
+coast_lines = list(getattr(cm, 'geoms', [cm]))
+def seaward(p):
+    ln = min(coast_lines, key=lambda l: l.distance(p))
+    d = ln.project(p); a = ln.interpolate(max(d - 5, 0)); b = ln.interpolate(min(d + 5, ln.length))
+    q = ln.interpolate(d)
+    return (b.x - a.x) * (p.y - q.y) - (b.y - a.y) * (p.x - q.x) < 0
+low = unary_union([cm.buffer(30)] + ([transform(to_m, unary_union(mud))] if mud else []))
+inner_box = transform(to_m, box(-3.115, 51.205, -2.905, 51.395))
+res['depth'] = []
+for dist in (250, 550):
+    ring = low.buffer(dist, resolution=8).boundary.simplify(10).intersection(inner_box)
+    keep = []
+    for ln in getattr(ring, 'geoms', [ring]):
+        if ln.length < 1: continue
+        n = max(2, int(ln.length // 40)); pts = [ln.interpolate(i / n, normalized=True) for i in range(n + 1)]
+        run = []
+        for pt in pts:
+            if seaward(pt): run.append((pt.x, pt.y))
+            else:
+                if len(run) > 3: keep.append(LineString(run))
+                run = []
+        if len(run) > 3: keep.append(LineString(run))
+    keep = [l for l in keep if l.length > 400]
+    g = transform(to_ll, MultiLineString([l.simplify(8) for l in keep]))
+    res['depth'].append(json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 5)))
+    print('depth', dist, len(keep), 'lines', round(sum(l.length for l in keep) / 1000, 1), 'km')
 # Coastal band: a lighter strip of land about 500 m deep that fades into inland.
 # The sea is drawn over its seaward half.
 res['band'] = {}

@@ -347,11 +347,17 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const under=[];
   if(D.band){src.bandFar={type:'geojson',data:D.band.far};src.bandNear={type:'geojson',data:D.band.near};
    under.push({id:'band-far',type:'fill',source:'bandFar',paint:{'fill-color':C.band,'fill-opacity':.5}},{id:'band-near',type:'fill',source:'bandNear',paint:{'fill-color':C.band}})}
-  if(D.mud){src.mud={type:'geojson',data:D.mud};
-   under.push({id:'mud',type:'fill',source:'mud',paint:{'fill-color':C.mud}},{id:'mud-dots',type:'fill',source:'mud',paint:{'fill-pattern':'dots'}})}
   add('earth',...under);
-  /* 2. coastline hairline */
-  add('water',{id:'coastline',type:'line',source:'pm','source-layer':'water',filter:['==',['geometry-type'],'Polygon'],minzoom:9,paint:{'line-color':C.coast,'line-width':['interpolate',['linear'],['zoom'],9,.4,15,1],'line-opacity':.7}});
+  /* mud flats sit over the sea (OSM's sea reaches the high-water line), then the coastline hairline
+     and, as in style option B, a dashed and a dotted depth line further out */
+  const sea=[];
+  if(D.mud){src.mud={type:'geojson',data:D.mud};
+   sea.push({id:'mud',type:'fill',source:'mud',paint:{'fill-color':C.mud}},{id:'mud-dots',type:'fill',source:'mud',paint:{'fill-pattern':'dots'}})}
+  sea.push({id:'coastline',type:'line',source:'pm','source-layer':'water',filter:['==',['geometry-type'],'Polygon'],minzoom:9,paint:{'line-color':C.coast,'line-width':['interpolate',['linear'],['zoom'],9,.4,15,1],'line-opacity':.7}});
+  (D.depth||[]).forEach((g,i)=>{src['depth'+i]={type:'geojson',data:g};
+   sea.push({id:'depth'+i,type:'line',source:'depth'+i,minzoom:9,layout:{'line-cap':i?'round':'butt'},paint:{'line-color':C.coast,'line-opacity':i?.4:.5,
+    'line-width':['interpolate',['linear'],['zoom'],9,.6,15,1.1],'line-dasharray':i?[.1,3.5]:[5,4]}})});
+  add('water',...sea);
   /* 3-6. rule areas, then piers on top of them; all before the labels */
   const col=['match',['get','v'],'lead',C.lead,'no',C.no,C.off],firstLabel=L.find(l=>l.type==='symbol').id,mid=[];
   if(D.mask){src.mask={type:'geojson',data:D.mask};mid.push({id:'mask',type:'fill',source:'mask',paint:{'fill-color':C.land,'fill-opacity':.45}})}
