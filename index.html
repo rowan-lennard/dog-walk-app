@@ -433,7 +433,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   if(D.mask){src.mask={type:'geojson',data:D.mask};L.splice(at('water'),0,{id:'mask',type:'fill',source:'mask',paint:{'fill-color':C.land,'fill-opacity':.55}})}
   /* 3-6. rule areas, then piers on top of them; all before the labels */
   const col=['match',['get','v'],'lead',C.lead,'no',C.no,C.off],firstLabel=L.find(l=>l.type==='symbol').id,mid=[];
-  const inset=['interpolate',['linear'],['zoom'],11,0,14,-1.25];
+  const inset=['interpolate',['linear'],['zoom'],10,1.5,14,1.25]; /* half the outline width, so each outline sits just inside its own area (positive = right of the line, which is inside for these rings on screen) */
   mid.push(
    {id:'z-fill',type:'fill',source:'zones',filter:['!=',['get','v'],'no'],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
    {id:'z-nofill',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-color':C.no,'fill-opacity':.18}},
@@ -441,9 +441,6 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    {id:'z-line',type:'line',source:'zones',layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
    ...piers.map(l=>l.type==='fill'?{...l,paint:{'fill-color':C.pier}}:{...l,paint:{...l.paint,'line-color':C.pier}}),
    ...piers.filter(l=>l.type==='fill').map(l=>({...l,id:'pier-edge',type:'line',paint:{'line-color':C.edge,'line-width':1}})));
-  /* a light seam where two stretches meet, so their outlines read as two areas side by side, not overlapping */
-  if(D.seams){src.seams={type:'geojson',data:{type:'Feature',properties:{},geometry:D.seams}};
-   mid.push({id:'z-seam',type:'line',source:'seams',layout:{'line-cap':'butt'},paint:{'line-color':C.edge,'line-width':['interpolate',['linear'],['zoom'],11,1,14,1.5,17,2.5]}})}
   mid.push(...hwL); /* the high-tide line goes over the beach areas so it shows how much sand is left at high tide */
   /* 6. promenades: solid amber with a light edge when the lead rule is confirmed; a grey dashed line when it isn't.
      Weston's is a paved area in OSM: its outline reads as a line when zoomed out and it fills in when zoomed in. */
