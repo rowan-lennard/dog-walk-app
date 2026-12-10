@@ -283,19 +283,26 @@ const until=(t,d)=>{if(!t)return'';const a=new Date(d.getFullYear(),d.getMonth()
  return ' until '+(days===0?hf(t.getHours()):days===1?'tomorrow, '+hf(t.getHours()):t.getDate()+' '+MON[t.getMonth()])};
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const HEAD={off:'off lead',lead:'on lead',no:'no dogs'};
-const answer=()=>{const d=pick(),list=ids.filter(id=>VIS.has(id)),big=$('ans'),sub=$('ansSub');
+/* VW: how much of each stretch is on screen, in metres of coast, clear of the top bar and the sheet (set by inView) */
+const VW={};
+const nameList=(ns,d,showUntil)=>ns.length>3?ns.length+' stretches':andList(ns.map(id=>{const t=showUntil&&nextChange(Z[id],d);return Z[id].name+(t?` (${until(t,d).slice(1)})`:'')}));
+const answer=()=>{const d=pick(),list=ids.filter(id=>VIS.has(id)&&(VW[id]??1)>0),big=$('ans'),sub=$('ansSub');
  if(!list.length){big.dataset.v='';big.textContent='No beaches in this bit of map';sub.textContent='Search for one, or tap the locate button to find the nearest.';return}
- const by={off:[],lead:[],no:[]};for(const id of list)by[st(Z[id],d)].push(id);
- const main=['off','no','lead'].reduce((a,k)=>by[k].length>by[a].length?k:a,'off');big.dataset.v=main;
+ const by={off:[],lead:[],no:[]},len={off:0,lead:0,no:0};for(const id of list){const v=st(Z[id],d);by[v].push(id);len[v]+=VW[id]??1}
+ const tot=len.off+len.lead+len.no,main=['off','no','lead'].reduce((a,k)=>len[k]>len[a]?k:a,'off');
  const many=list.length>1;
- if(by[main].length===list.length){
+ if(by[main].length===list.length){big.dataset.v=main;
   big.textContent=main==='off'?(many?'Off lead all along here':'Off lead here'):main==='lead'?'On lead here':(many?'No dogs on these beaches':'No dogs here');
   const t=list.map(id=>nextChange(Z[id],d)).filter(Boolean).sort((a,b)=>a-b)[0];
   sub.innerHTML=t?`Until ${until(t,d).replace(' until ','')}, when the rules change. Tap a beach for details.`:'All year round. Tap a beach for details.';return}
- big.textContent='Mostly '+HEAD[main]+' here';
- /* "Except no dogs at Weston Marine Lake and Weston main beach (until 7 pm)." */
- sub.innerHTML='Except '+['no','lead','off'].filter(k=>k!==main&&by[k].length).map(k=>{const ns=by[k];
-  return `<b>${HEAD[k]}</b> at `+(ns.length>3?ns.length+' stretches':andList(ns.map(id=>{const t=nextChange(Z[id],d);return Z[id].name+(t?` (${until(t,d).slice(1)})`:'')})))}).join(', and ')+'.'};
+ /* only say "mostly" when that rule covers at least three quarters of the beach on screen */
+ if(len[main]/tot>=.75){big.dataset.v=main;big.textContent='Mostly '+HEAD[main]+' here';
+  /* "Except no dogs at Weston Marine Lake and Weston main beach (until 7 pm)." */
+  sub.innerHTML='Except '+['no','lead','off'].filter(k=>k!==main&&by[k].length).map(k=>`<b>${HEAD[k]}</b> at `+nameList(by[k],d,true)).join(', and ')+'.';return}
+ /* otherwise it's a real mix: say so, and list each rule, strictest first */
+ big.dataset.v='';big.textContent='Rules change along here';
+ sub.innerHTML=['no','lead','off'].filter(k=>by[k].length).map((k,i)=>{const w=i?HEAD[k]:HEAD[k][0].toUpperCase()+HEAD[k].slice(1);
+  return `<b>${w}</b> at `+nameList(by[k],d,k!=='off')}).join('; ')+'.'};
 
 const render=()=>{const d=pick();$('hourOut').textContent=hf(+hour.value);
  for(const id of ids){const z=Z[id],v=st(z,d);
@@ -507,6 +514,12 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:[...zl,...pl,...hl,...dl]}).length?'pointer':''});
   const inView=()=>{const b=map.getBounds();let n=0;
    for(const id of ids){const z=BB[id],on=!!z&&z[0][0]<=b.getEast()&&z[1][0]>=b.getWest()&&z[0][1]<=b.getNorth()&&z[1][1]>=b.getSouth();n+=on;if(on)VIS.add(id);else VIS.delete(id);document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
+   /* the part of the map people can actually see: below the top bar, above the sheet's peek */
+   const p=padFor(false),c=map.getContainer(),tl=map.unproject([p.left,p.top]),br=map.unproject([c.clientWidth-p.right,c.clientHeight-p.bottom+20]);
+   const W=Math.min(tl.lng,br.lng),E=Math.max(tl.lng,br.lng),S=Math.min(tl.lat,br.lat),N=Math.max(tl.lat,br.lat),kx=111320*Math.cos(51.3*Math.PI/180);
+   for(const id of ids){const z=BB[id];if(!z){VW[id]=0;continue}
+    const dx=Math.max(0,Math.min(E,z[1][0])-Math.max(W,z[0][0]))*kx,dy=Math.max(0,Math.min(N,z[1][1])-Math.max(S,z[0][1]))*111320;
+    VW[id]=Math.min(dx,dy)>0||(dx>0&&z[0][1]===z[1][1])||(dy>0&&z[0][0]===z[1][0])?Math.max(dx,dy):0}
    $('cnt').textContent=n===ids.length?ids.length:`${n} in view`;$('none').hidden=n>0;answer()};
   map.on('moveend',inView);
   map.fitBounds(all,{padding:padFor(false),duration:0});inView();
