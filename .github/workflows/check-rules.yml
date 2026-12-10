@@ -1,0 +1,14 @@
+name: Check beach rules
+on:
+  push:
+    paths: ['data/rules.json', 'data/zones.json', 'tools/check_rules.py', '.github/workflows/check-rules.yml']
+  pull_request:
+    paths: ['data/rules.json', 'data/zones.json', 'tools/check_rules.py', '.github/workflows/check-rules.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check_rules.py

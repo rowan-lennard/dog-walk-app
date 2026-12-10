@@ -1,0 +1,231 @@
+{
+  "about": [
+    "Dog rules for each beach stretch, promenade and hazard. The map (index.html) reads this file; the shapes are in zones.json.",
+    "dogs / default: \"off\" = off lead OK, \"lead\" = on lead, \"no\" = no dogs. \"times\" are exceptions to the default, checked in order: from/to are MM-DD (inclusive, can wrap over New Year), hours are [start, end) in 24h local time.",
+    "Every entry must link its council source and say when it was checked (YYYY-MM-DD). confirmed: false means we could not find the council wording, so the map shows it as \"Not confirmed\" and never as fact. tools/check_rules.py checks all of this."
+  ],
+  "sources": {
+    "ns-beaches": {
+      "name": "North Somerset Council",
+      "url": "https://n-somerset.gov.uk/my-services/libraries-leisure-open-spaces/beaches-coast/animals-beach"
+    },
+    "ns-dog-control": {
+      "name": "North Somerset Council: dog control",
+      "url": "https://www.n-somerset.gov.uk/my-services/community-safety-crime/public-space-protection-orders/dog-control"
+    },
+    "somerset-beaches": {
+      "name": "Somerset Council",
+      "url": "https://somerset.gov.uk/beaches-ports-and-flooding/dogs-and-other-animals-on-beaches"
+    },
+    "ns-water-safety": {
+      "name": "North Somerset Council: water safety",
+      "url": "https://n-somerset.gov.uk/my-services/libraries-leisure-open-spaces/beaches-coast/water-safety"
+    },
+    "somerset-water-safety": {
+      "name": "Somerset Council: beach and water safety",
+      "url": "https://www.somerset.gov.uk/beaches-ports-and-flooding/beach-and-water-safety/"
+    }
+  },
+  "zones": {
+    "sandbay": {
+      "name": "Sand Bay",
+      "span": "Sand Point to Kewstoke",
+      "default": "off",
+      "sources": [
+        "ns-beaches"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    },
+    "marine": {
+      "name": "Weston Marine Lake",
+      "span": "Just north of Knightstone Island",
+      "default": "no",
+      "notes": [
+        "Covers the lake beach, the lower apron and the water. Assistance dogs are exempt.",
+        "You can still walk your dog over the causeway, which is a public right of way."
+      ],
+      "sources": [
+        "ns-dog-control"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    },
+    "north": {
+      "name": "Weston north beach",
+      "span": "Knightstone to the Grand Pier",
+      "default": "off",
+      "promenade": "weston",
+      "sources": [
+        "ns-beaches"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    },
+    "main": {
+      "name": "Weston main beach",
+      "span": "Grand Pier to Royal Sands",
+      "default": "off",
+      "times": [
+        {
+          "dogs": "no",
+          "from": "05-01",
+          "to": "09-30",
+          "hours": [
+            9,
+            19
+          ]
+        }
+      ],
+      "promenade": "weston",
+      "notes": [
+        "The summer ban covers the water as well as the sand. Assistance dogs are exempt.",
+        "Before 9am and after 7pm, dogs can use this stretch even in summer.",
+        "The car parks on the sand (Clifton Sands and Royal Sands) are left off the coloured area, as they’re for cars. Keep your dog close there."
+      ],
+      "sources": [
+        "ns-beaches"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    },
+    "uphill": {
+      "name": "Weston south beach",
+      "span": "Royal Sands to Uphill",
+      "default": "off",
+      "notes": [
+        "The car parks on the sand (Royal Sands and Uphill beach) are left off the coloured area, as they’re for cars. Keep your dog close there."
+      ],
+      "sources": [
+        "ns-beaches"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    },
+    "brean": {
+      "name": "Brean and Berrow",
+      "span": "Brean Down to Maddocks Slade",
+      "default": "off",
+      "notes": [
+        "Dogs must be under control or on a lead."
+      ],
+      "warnings": [
+        "Cars can drive and park on these beaches, so keep your dog close near the access points."
+      ],
+      "sources": [
+        "somerset-beaches"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    },
+    "b3": {
+      "name": "Burnham beach area 3",
+      "span": "Maddocks Slade to the Pavilion",
+      "default": "off",
+      "times": [
+        {
+          "dogs": "no",
+          "from": "05-01",
+          "to": "09-30"
+        }
+      ],
+      "promenade": "burnham",
+      "notes": [
+        "The summer ban includes the esplanade steps."
+      ],
+      "sources": [
+        "somerset-beaches"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    },
+    "b1": {
+      "name": "Burnham beach area 1",
+      "span": "The Pavilion to the Jetty",
+      "default": "no",
+      "promenade": "burnham",
+      "notes": [
+        "Banned all year on the sand, the jetty and the esplanade steps."
+      ],
+      "sources": [
+        "somerset-beaches"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    },
+    "b2": {
+      "name": "Burnham beach area 2",
+      "span": "The Jetty to the Yacht Club",
+      "default": "off",
+      "times": [
+        {
+          "dogs": "no",
+          "from": "05-01",
+          "to": "09-30"
+        }
+      ],
+      "promenade": "burnham",
+      "notes": [
+        "The summer ban includes the esplanade steps."
+      ],
+      "sources": [
+        "somerset-beaches"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    }
+  },
+  "promenades": {
+    "weston": {
+      "name": "Weston promenade",
+      "span": "Knightstone to Uphill, along the seafront",
+      "dogs": "lead",
+      "text": "Dogs must be on a lead on the promenade at all times.",
+      "sources": [
+        "ns-beaches",
+        "ns-dog-control"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": true
+    },
+    "burnham": {
+      "name": "Burnham Esplanade",
+      "span": "The seafront path along the Esplanade",
+      "text": "Not confirmed: the council says its dog order covers the Esplanade but doesn’t spell out a lead rule. Keep the lead on until you’ve checked the signs.",
+      "sources": [
+        "somerset-beaches"
+      ],
+      "checked": "2026-12-06",
+      "confirmed": false
+    }
+  },
+  "hazards": {
+    "weston-mud": {
+      "name": "Sinking mud",
+      "span": "Weston Bay mud flats",
+      "text": "The council warns of soft sand and sinking mud on this coast, and says the tide can come in very fast. Don’t walk out towards the sea when the tide is out, and keep your dog off the mud.",
+      "sources": [
+        "ns-water-safety"
+      ],
+      "checked": "2026-12-10"
+    },
+    "berrow-mud": {
+      "name": "Sinking mud",
+      "span": "Berrow and Brean mud flats",
+      "text": "At low tide a vast expanse of mud is exposed. The council says it is dangerous to walk on and that you should never walk out to the water line at low tide. Keep your dog close as the tide goes out.",
+      "sources": [
+        "somerset-water-safety"
+      ],
+      "checked": "2026-12-10"
+    },
+    "burnham-mud": {
+      "name": "Soft mud and strong currents",
+      "span": "Burnham-on-Sea, by the jetty",
+      "text": "The council lists soft mud, strong currents and falls from the jetty as the risks at this beach.",
+      "sources": [
+        "somerset-water-safety"
+      ],
+      "checked": "2026-12-10"
+    }
+  }
+}

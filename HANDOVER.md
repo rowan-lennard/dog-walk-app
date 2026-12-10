@@ -26,23 +26,27 @@ The prototype covers the Somerset coast from Sand Bay to Burnham-on-Sea.
 
 ## How it works
 
-`index.html` is a single page. It loads MapLibre GL JS, pmtiles and @protomaps/basemaps from `vendor/` (no CDN), contains the rules data and logic, and fetches `data/zones.json` for the shapes and the inland mask.
+`index.html` is a single page. It loads MapLibre GL JS, pmtiles and @protomaps/basemaps from `vendor/` (no CDN), contains the logic, and fetches `data/rules.json` for the rules and `data/zones.json` for the shapes and the inland mask.
 
 The base map is `data/somerset.pmtiles`, built by `.github/workflows/build-basemap.yml` from the daily Protomaps build. Its area and zoom are in `tools/basemap.env`; editing that file, or running the workflow by hand, rebuilds it. The workflow also copies the Noto Sans fonts (Latin ranges only) into `fonts/` and the map icons into `sprites/`. The style is "Seaside" (option D, agreed 10 Dec 2026; spec in the project files at `map-style/seaside-style-spec.md`): `basemaps.layers()` with the spec's light and dark colours, plus our own layers for the coastal band, dotted mud flats, coastline hairline, rule areas (inset outlines in the rule colour, single-red stripes for no dogs) and piers drawn above the rule areas. Shop and café icons are off. Map labels use Noto Sans: Rowan tried Fraunces labels and preferred the plain font for reading at a glance (10 Dec 2026). Fraunces is only in the page headings. The sheet leads with a plain answer for the stretches in view instead of km.
 
-Since added: real depth lines from EMODnet's seabed grid (`data/bathy.tif`, fetched by the "Fetch seabed depths" workflow; heights are metres above Lowest Astronomical Tide), drawn as the lowest-tide line (solid), 2 m (dashed) and 5 m (dotted), with a tap card that explains the tide; a labelled high-tide line from the OSM coastline (mean high water springs) drawn over the beach areas near our stretches; italic water names (OSM bays plus the Bristol Channel); they are a rough guide (about 115 m detail), not for navigation; promenades (Weston solid amber; Burnham Esplanade grey dashed as unconfirmed); car parks, bus stops and access points from our OSM fetch; a folding attribution; and hazard markers. Hazard wording and sources are in the `H` list in `index.html` (checked 10 Dec 2026), and their positions come from the OSM mud flats in `build_zones.py`.
+Since added: real depth lines from EMODnet's seabed grid (`data/bathy.tif`, fetched by the "Fetch seabed depths" workflow; heights are metres above Lowest Astronomical Tide), drawn as the lowest-tide line (solid), 2 m (dashed) and 5 m (dotted), with a tap card that explains the tide; a labelled high-tide line from the OSM coastline (mean high water springs) drawn over the beach areas near our stretches; italic water names (OSM bays plus the Bristol Channel); they are a rough guide (about 115 m detail), not for navigation; promenades (Weston solid amber; Burnham Esplanade grey dashed as unconfirmed); car parks, bus stops and access points from our OSM fetch; a folding attribution; and hazard markers. Hazard wording and sources are in `data/rules.json` (checked 10 Dec 2026), and their positions come from the OSM mud flats in `build_zones.py`.
 
 ### Rules model
 
-Each stretch has a default status and optional conditional rules:
+The rules live in `data/rules.json` (since 10 Dec 2026), separate from the page code. Each stretch has a default status and optional exceptions, plus its sources, a checked date and whether it is confirmed:
 
-```js
-{ v: 'off', rules: [{ v: 'no', from: [5,1], to: [9,30], h: [9,19] }] }
+```json
+"main": { "name": "Weston main beach", "span": "Grand Pier to Royal Sands", "default": "off",
+  "times": [{ "dogs": "no", "from": "05-01", "to": "09-30", "hours": [9, 19] }],
+  "promenade": "weston", "notes": ["..."], "sources": ["ns-beaches"], "checked": "2026-12-06", "confirmed": true }
 ```
 
-- `v` is the default status: `off`, `lead` or `no`.
-- `rules` are checked in order, and the first match wins. `from` and `to` are [month, day], inclusive. `h` is an optional [start hour, end hour) range.
-- The same model is used for the headline km, the "Coming up" list and the month-by-month strip. "Coming up" steps hour by hour for up to a year and reports changes.
+- `default` and `dogs` are `off`, `lead` or `no`.
+- `times` are checked in order, and the first match wins. `from` and `to` are MM-DD, inclusive. `hours` is an optional [start hour, end hour) range.
+- `sources` are keys into the file's `sources` list, so a council link is written once. Promenades and hazards work the same way. A promenade with `confirmed: false` is drawn dashed grey and labelled "Not confirmed".
+- `tools/check_rules.py` (run by the "Check beach rules" workflow) fails if anything lacks a source or checked date, or if a stretch is unconfirmed, since the map can't show that look on a stretch yet.
+- The same model is used for the headline, the "Coming up" list and the month-by-month strip. "Coming up" steps hour by hour for up to a year and reports changes.
 
 ### Data pipeline
 
