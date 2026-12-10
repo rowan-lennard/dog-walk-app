@@ -48,7 +48,7 @@ Each stretch has a default status and optional conditional rules:
 
 1. `tools/query.overpassql` is the Overpass query. It fetches beaches, sand, tidal flats, piers, coastline and named landmarks in the bbox 51.20,-3.12 to 51.40,-2.90.
 2. A GitHub Action (`.github/workflows/fetch-osm.yml`) runs it and commits `data/osm.json`. It runs when the query or workflow file changes, or manually. This is needed because Claude's sandbox can't reach Overpass, but GitHub can.
-3. `tools/build_zones.py data/osm.json data/zones.json` (Python with shapely and pyproj) cuts the beach polygons into stretches by latitude bands and writes simplified GeoJSON plus approximate km.
+3. `tools/build_zones.py data/osm.json data/zones.json` (Python with shapely and pyproj) cuts the beach polygons into stretches at the council's landmarks, each cut at right angles to the shore (the Burnham jetty cut follows the jetty as mapped) and writes simplified GeoJSON plus approximate km.
    - Weston uses OSM way 355421401, cut at the Grand Pier (51.3478) and Royal Sands (51.3345).
    - Brean and Berrow use OSM way 1375708798, "Berrow Sands".
    - Burnham's three areas: OSM only maps a thin upper-beach strip there, so the script adds a 110 m strip seaward of the coastline. It closes gaps with a 45 m buffer in and out, then trims to each band. Bands: Maddocks Slade 51.2419, the Pavilion 51.2371, the Jetty 51.2347, the sailing club 51.2270.

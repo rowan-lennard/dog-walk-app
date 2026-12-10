@@ -1,5 +1,5 @@
 import json, sys
-from shapely.geometry import Polygon, LineString, box, mapping, MultiPolygon, MultiLineString
+from shapely.geometry import Polygon, LineString, box, mapping, MultiPolygon, MultiLineString, Point
 from shapely.ops import polygonize, unary_union, linemerge
 from shapely.geometry.polygon import orient
 from pyproj import Transformer
@@ -30,22 +30,61 @@ bur = unary_union([berrow, way_poly(227693013), way_poly(682494006), band(seaban
 # close the gaps between the mapped upper beach and the strip along the shore once,
 # for all of Burnham, before cutting it into areas, so neighbouring areas meet exactly
 bur = transform(to_ll, transform(to_m, bur).buffer(45).buffer(-45))
+# Stretches are cut from each run of beach at the landmark the council names
+# (Grand Pier, Royal Sands, Maddocks Slade, the Pavilion, the Jetty). Each cut is a
+# straight line at right angles to the shore where the landmark meets it, so the
+# breaks run straight down the beach instead of along a line of latitude.
+cm_lines = list(getattr(cm, 'geoms', [cm]))
+def cut_at(lat, near_lon):
+    # the point on the coastline at this latitude, closest to the beach
+    lat_m = transform(to_m, LineString([(-3.2, lat), (-2.8, lat)]))
+    hits = cm.intersection(lat_m)
+    pts = [p for p in getattr(hits, 'geoms', [hits]) if p.geom_type == 'Point']
+    ref = transform(to_m, Point(near_lon, lat))
+    q = min(pts, key=lambda p: p.distance(ref)) if pts else ref
+    ln = min(cm_lines, key=lambda l: l.distance(q)); dq = ln.project(q)
+    a, b = ln.interpolate(max(dq - 150, 0)), ln.interpolate(min(dq + 150, ln.length))
+    tx, ty = b.x - a.x, b.y - a.y; n = (tx * tx + ty * ty) ** .5; tx, ty = tx / n, ty / n
+    nx, ny = -ty, tx  # at right angles to the shore
+    return LineString([(q.x - nx * 4000, q.y - ny * 4000), (q.x + nx * 4000, q.y + ny * 4000)])
+def north_of(line):
+    (x0_, y0_), (x1_, y1_) = line.coords
+    return Polygon([(x0_, y0_), (x1_, y1_), (x1_, y1_ + 30000), (x0_, y0_ + 30000)])
+def piece(chain, s_cut, n_cut, s_lat, n_lat):
+    g = transform(to_m, band(chain, s_lat, n_lat))
+    if s_cut is not None: g = g.intersection(north_of(s_cut))
+    if n_cut is not None: g = g.difference(north_of(n_cut))
+    return transform(to_ll, g)
+C = {k: cut_at(lat, lon) for k, (lat, lon) in {
+    'grandpier': (51.3478, -2.983), 'royalsands': (51.3345, -2.985),
+    'maddocks': (51.2419, -2.999), 'pavilion': (51.2371, -2.999), 'jetty': (51.2343, -3.000)}.items()}
+# Burnham's runs: the mapped Berrow beach joined to the strip along the shore
+south = unary_union([berrow, bur])
 Z = {
  'sandbay': rel_poly(544562),
  'marine': unary_union([rel_poly(9197522), way_poly(661613455)]),
- 'north': band(weston, 51.3478, 51.36),
- 'main': band(weston, 51.3345, 51.3478),
- 'uphill': band(weston, 51.30, 51.3345),
- 'brean': band(berrow, 51.2419, 51.33),
- 'b3': band(bur, 51.2371, 51.2419),
- 'b1': band(bur, 51.2347, 51.2371),
- 'b2': band(bur, 51.2270, 51.2347),
+ 'north': piece(weston, C['grandpier'], None, 51.30, 51.36),
+ 'main': piece(weston, C['royalsands'], C['grandpier'], 51.30, 51.36),
+ 'uphill': piece(weston, None, C['royalsands'], 51.30, 51.36),
+ 'brean': piece(south, C['maddocks'], None, 51.20, 51.33),
+ 'b3': piece(south, C['pavilion'], C['maddocks'], 51.20, 51.33),
+ 'b1': piece(south, C['jetty'], C['pavilion'], 51.20, 51.33),
+ 'b2': piece(south, None, C['jetty'], 51.2270, 51.33),
 }
+# the light seams drawn where two stretches meet
+seams = []
+for chain, cuts in ((weston, ('grandpier', 'royalsands')), (south, ('maddocks', 'pavilion', 'jetty'))):
+    cg = transform(to_m, chain)
+    for k in cuts:
+        sg = C[k].intersection(cg)
+        seams += [l for l in getattr(sg, 'geoms', [sg]) if l.geom_type == 'LineString']
 res = {'zones': {}}
 for k, g in Z.items():
     gm = transform(to_m, g)
     if k in ('b3', 'b1', 'b2'):
         # drop slivers (the gaps were closed on the whole of Burnham above)
+        gm = unary_union([p for p in getattr(gm, 'geoms', [gm]) if p.area > 500])
+    if k in ('brean', 'north', 'main', 'uphill'):
         gm = unary_union([p for p in getattr(gm, 'geoms', [gm]) if p.area > 500])
     # length along the shore: north-south extent is a fair proxy on this coast
     minx, miny, maxx, maxy = gm.bounds
@@ -210,5 +249,6 @@ fx0, fy0, fx1, fy1 = focus.bounds
 outer = box(fx0 - 60000, fy0 - 60000, fx1 + 60000, fy1 + 60000)
 mask = transform(to_ll, outer.difference(focus))
 res['mask'] = json.loads(json.dumps(mapping(mask)), parse_float=lambda s: round(float(s), 5))
+res['seams'] = json.loads(json.dumps(mapping(transform(to_ll, MultiLineString(seams)))), parse_float=lambda s: round(float(s), 6))
 json.dump(res, open(out, 'w'), separators=(',', ':'))
 print('bytes', len(json.dumps(res, separators=(',', ':'))))
