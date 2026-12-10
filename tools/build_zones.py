@@ -155,6 +155,13 @@ for lvl in (0, -2, -5):
     g = transform(to_ll, MultiLineString(keep))
     res['depth'].append({'m': -lvl, 'geom': json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 5))})
     print('depth', lvl, len(keep), 'lines', round(sum(l.length for l in keep) / 1000, 1), 'km')
+# High-tide line: the OSM coastline, which by OSM convention is the mean high-water
+# line at spring tides, kept only within 2 km of our stretches so it can be labelled.
+near_z = unary_union([transform(to_m, g).buffer(2000) for g in Z.values()])
+hw = cm.intersection(near_z).simplify(3)
+hw = [l for l in getattr(hw, 'geoms', [hw]) if l.geom_type == 'LineString' and l.length > 50]
+res['highwater'] = json.loads(json.dumps(mapping(transform(to_ll, MultiLineString(hw)))), parse_float=lambda s: round(float(s), 6))
+print('high water', len(hw), 'lines', round(sum(l.length for l in hw) / 1000, 1), 'km')
 # Water labels: bay names from OSM (natural=bay near the coast, not inland reservoir
 # bays). The OSM "Bristol Channel" shape's centre is far to the west, so its label
 # goes at the deepest point of our depth grid within ~1 km of a spot off Brean Down,

@@ -241,6 +241,12 @@ const showHaz=k=>{const h=H[k];sel=null;paint();one.hidden=false;$('msg').hidden
  <span class="badge" data-v="haz">Hazard</span><p>${h.txt}</p>${srcLine(h.src,h.checked)}`;
  $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 /* depth lines: what they mean, and why the sea is usually much deeper than they say */
+const HWTXT=['High tide line','Where the sea usually reaches at the top of spring tides, the biggest tides each fortnight. On the beach side of this line there is still sand at most high tides. The biggest tides of the year, and storms, can come higher, up to the sea wall.'];
+const showHW=()=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;
+ one.innerHTML=`<div class="one-top"><div><h2>${HWTXT[0]}</h2><p class="small" style="margin:4px 0 10px">Tide line</p></div><button class="x" id="close" aria-label="Close">×</button></div>
+ <p>${HWTXT[1]}</p><p class="small">From the OpenStreetMap coastline, which marks mean high water at spring tides. A guide only: check the tide times before you go.</p>
+ <p class="small">Source: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and <a href="https://wiki.openstreetmap.org/wiki/Coastline">how OSM maps the coastline</a>. Checked 10 Dec 2026.</p>`;
+ $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 const DTXT={0:['Lowest tide line','Where the sand and mud end at the very lowest tides. Past this line there is always some water.'],
  2:['About 2 m deep at the lowest tides','At the lowest tides of the year the water here is about 2 m deep, enough for a dog to be swimming.'],
  5:['About 5 m deep at the lowest tides','At the lowest tides of the year the water here is about 5 m deep.']};
@@ -403,6 +409,13 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
     {id:'depth'+i+'-lbl',type:'symbol',source:'depth'+i,minzoom:11.5,layout:{'symbol-placement':'line','symbol-spacing':320,'text-field':s.t,
      'text-font':['Noto Sans Italic'],'text-size':10,'text-max-angle':60,'text-padding':6},
      paint:{'text-color':C.depth,'text-opacity':dark?.6:.5,'text-halo-color':C.sea,'text-halo-width':1.4}})});
+  /* high-tide line along our beaches (OSM coastline = mean high water springs), with a label; drawn over the beach areas below */
+  const hwL=[];
+  if(D.highwater){src.hw={type:'geojson',data:{type:'Feature',properties:{},geometry:D.highwater}};
+   hwL.push({id:'hw-case',type:'line',source:'hw',minzoom:12,layout:{'line-join':'round'},paint:{'line-color':C.edge,'line-opacity':.6,'line-width':['interpolate',['linear'],['zoom'],12,2.5,14,3.5,17,5]}},
+    {id:'hw',type:'line',source:'hw',minzoom:10,layout:{'line-join':'round'},paint:{'line-color':C.depth,'line-opacity':dark?.95:.9,'line-width':['interpolate',['linear'],['zoom'],10,.8,14,1.6,17,2.6]}},
+    {id:'hw-lbl',type:'symbol',source:'hw',minzoom:13,layout:{'symbol-placement':'line','symbol-spacing':360,'text-field':'High tide','text-font':['Noto Sans Italic'],'text-size':10.5,
+     'text-max-angle':45,'text-offset':[0,.8],'text-padding':6},paint:{'text-color':C.depth,'text-halo-color':C.edge,'text-halo-width':1.6}})}
   add('water',...sea);
   /* water names (OSM bays, plus the Bristol Channel placed in deep water by build_zones.py), italic as in the mockups */
   if(D.waterlabels){src.wlab={type:'geojson',data:D.waterlabels};
@@ -421,6 +434,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    {id:'z-line',type:'line',source:'zones',layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
    ...piers.map(l=>l.type==='fill'?{...l,paint:{'fill-color':C.pier}}:{...l,paint:{...l.paint,'line-color':C.pier}}),
    ...piers.filter(l=>l.type==='fill').map(l=>({...l,id:'pier-edge',type:'line',paint:{'line-color':C.edge,'line-width':1}})));
+  mid.push(...hwL); /* the high-tide line goes over the beach areas so it shows how much sand is left at high tide */
   /* 6. promenades: solid amber with a light edge when the lead rule is confirmed; a grey dashed line when it isn't.
      Weston's is a paved area in OSM: its outline reads as a line when zoomed out and it fills in when zoomed in. */
   if(D.proms){src.proms={type:'geojson',data:{type:'FeatureCollection',features:Object.entries(D.proms).filter(([k])=>P[k]).map(([k,g])=>({type:'Feature',properties:{id:k,ok:P[k].ok?1:0},geometry:g}))}};
@@ -484,7 +498,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   map.on('click',e=>{const bx=[[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],pr=pl.length&&map.queryRenderedFeatures(bx,{layers:pl})[0];
    const hz=hl.length&&map.queryRenderedFeatures([[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]],{layers:hl})[0];if(hz)return showHaz(hz.properties.id);
    if(pr)return showProm(pr.properties.id);const f=map.queryRenderedFeatures(bx,{layers:zl})[0];if(f)return select(f.properties.id);
-   const dp=dl.length&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:dl})[0];if(dp)return showDepth(dp.properties.m);select(null)});
+   const dp=dl.length&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:dl})[0];if(dp)return showDepth(dp.properties.m);
+   const hw=map.getLayer('hw')&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['hw']})[0];if(hw)return showHW();select(null)});
   map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:[...zl,...pl,...hl,...dl]}).length?'pointer':''});
   const inView=()=>{const b=map.getBounds();let n=0;
    for(const id of ids){const z=BB[id],on=!!z&&z[0][0]<=b.getEast()&&z[1][0]>=b.getWest()&&z[0][1]<=b.getNorth()&&z[1][1]>=b.getSouth();n+=on;if(on)VIS.add(id);else VIS.delete(id);document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
