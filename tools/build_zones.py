@@ -32,7 +32,8 @@ bur = unary_union([berrow, way_poly(227693013), way_poly(682494006), band(seaban
 bur = transform(to_ll, transform(to_m, bur).buffer(45).buffer(-45))
 # Stretches are cut from each run of beach at the landmark the council names
 # (Grand Pier, Royal Sands, Maddocks Slade, the Pavilion, the Jetty). Each cut is a
-# straight line at right angles to the shore where the landmark meets it, so the
+# straight line at right angles to the shore where the landmark meets it (the Grand
+# Pier break runs along the pier itself), so the
 # breaks run straight down the beach instead of along a line of latitude.
 cm_lines = list(getattr(cm, 'geoms', [cm]))
 def cut_at(lat, near_lon):
@@ -58,6 +59,15 @@ def piece(chain, s_cut, n_cut, s_lat, n_lat):
 C = {k: cut_at(lat, lon) for k, (lat, lon) in {
     'grandpier': (51.3478, -2.983), 'royalsands': (51.3345, -2.985),
     'maddocks': (51.2419, -2.999), 'pavilion': (51.2371, -2.999), 'jetty': (51.2343, -3.000)}.items()}
+# The Grand Pier is mapped as an area: break along its middle, in the pier's own direction.
+gp = transform(to_m, way_poly(30751432))
+r = list(gp.minimum_rotated_rectangle.exterior.coords)
+e1, e2 = (r[0], r[1]), (r[1], r[2])
+ax = max((e1, e2), key=lambda e: (e[1][0] - e[0][0]) ** 2 + (e[1][1] - e[0][1]) ** 2)
+ux, uy = ax[1][0] - ax[0][0], ax[1][1] - ax[0][1]; n = (ux * ux + uy * uy) ** .5; ux, uy = ux / n, uy / n
+if ux < 0: ux, uy = -ux, -uy
+c = gp.minimum_rotated_rectangle.centroid
+C['grandpier'] = LineString([(c.x - ux * 4000, c.y - uy * 4000), (c.x + ux * 4000, c.y + uy * 4000)])
 # Burnham's runs: the mapped Berrow beach joined to the strip along the shore
 south = unary_union([berrow, bur])
 Z = {
@@ -190,6 +200,8 @@ for lvl in (0, -2, -5):
         ll = [(x0 + (cc * kx + .5) * sx, y0 - (rr * ky + .5) * sy) for rr, cc in c]
         ln = transform(to_m, LineString(ll))
         if ln.length < 600: continue
+        # small closed loops are dips in the grid (pools on the beach), not the sea's edge
+        if ln.is_ring and ln.length < 3000: continue
         keep.append(ln.simplify(6))
     g = transform(to_ll, MultiLineString(keep))
     res['depth'].append({'m': -lvl, 'geom': json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 5))})
