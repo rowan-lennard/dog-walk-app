@@ -208,7 +208,7 @@ if mud:
 # and -2 / -5 m is the depth of water there at the lowest tides. The grid is about
 # 115 m, so the lines are a rough guide, smoothed a little. Drawn solid, dashed,
 # dotted as in style option B.
-import numpy as np, tifffile
+import numpy as np, tifffile, shapely
 from shapely.geometry import Point
 from shapely.ops import nearest_points
 from skimage.measure import find_contours
@@ -290,6 +290,68 @@ fx0, fy0, fx1, fy1 = focus.bounds
 outer = box(fx0 - 60000, fy0 - 60000, fx1 + 60000, fy1 + 60000)
 mask = transform(to_ll, outer.difference(focus))
 res['mask'] = json.loads(json.dumps(mapping(mask)), parse_float=lambda s: round(float(s), 5))
+
+# Where the sea reaches at each tide height, for the tide layer: every 0.5 m from
+# 0 to 13.5 m above chart datum (LAT, the datum of both the EMODnet grid and the
+# tide predictions in data/tides.json). It's the part of the sea (seaward of the
+# OSM coastline) where the smoothed seabed grid is below that height, so like the
+# depth lines it's a rough guide: about 115 m detail, and less exact on the flat mud.
+# For each stretch we also keep the share of its area under water at each height.
+sea_face = [f for f in polygonize(unary_union([coast.intersection(box(-3.12, 51.20, -2.90, 51.40)), box(-3.12, 51.20, -2.90, 51.40).boundary]))
+            if f.contains(Point(-3.1, 51.3))][0]
+# OSM's coastline runs along the bottom of some beaches (Brean and Berrow, Sand Bay), so
+# the beaches and mud flats we draw can get wet too, wherever the seabed grid says so.
+sea_m = unary_union([transform(to_m, sea_face), mm] + [transform(to_m, g) for g in Z.values()]).intersection(focus.buffer(2500))
+# Along the shore the grid has a trench two or three cells wide, at about 0 m, where EMODnet
+# joins the sea to the land. Left in, it would let the sea in along the top of the beach
+# before the mud below it. Within ~350 m of the OSM coastline, any cell more than 4 m below
+# most of its neighbours (the 75th percentile of a 5x5 block) takes that neighbours' value;
+# twice, for the wider bits. Then the same upsampling and smoothing as the depth lines.
+from scipy.ndimage import percentile_filter
+rows, cols = np.mgrid[0:grid.shape[0], 0:grid.shape[1]]
+cx, cy = to_m(x0 + (cols + .5) * sx, y0 - (rows + .5) * sy)
+near_coast = shapely.distance(shapely.points(cx.ravel(), cy.ravel()), cm).reshape(grid.shape) < 350
+gfix = grid.copy()
+for _ in range(2):
+    p75 = percentile_filter(gfix, 75, size=5)
+    gfix = np.where(near_coast & (gfix < p75 - 4), p75, gfix)
+gt = gaussian_filter(zoom(gfix, up, order=3), 1.2)
+open_sea = transform(to_m, Point(-3.05, 51.30)).buffer(300)  # always under water, inside our area
+ll_of = lambda rr, cc: (x0 + (cc * kx + .5) * sx, y0 - (rr * ky + .5) * sy)
+def under(h):
+    pad = np.pad(gt, 1, constant_values=99)  # closes every contour at the grid's edge
+    lines = [transform(to_m, LineString([ll_of(r - 1, c - 1) for r, c in ct])) for ct in find_contours(pad, h) if len(ct) > 2]
+    faces = polygonize(unary_union(lines))
+    wet = []
+    for f in faces:
+        p = transform(to_ll, f.representative_point())
+        rr = (y0 - p.y) / sy - .5; cc = (p.x - x0) / sx - .5
+        r_, c_ = int(round(rr / ky)), int(round(cc / kx))
+        if 0 <= r_ < gt.shape[0] and 0 <= c_ < gt.shape[1] and gt[r_, c_] < h: wet.append(f)
+    w = unary_union(wet).buffer(0).intersection(sea_m)
+    # keep only water joined to the open sea (pools cut off on the beach don't fill from the sea),
+    # and drop specks of dry ground in the sea (grid noise), under ~3 ha
+    keep = []
+    for p in getattr(w, 'geoms', [w]):
+        if p.geom_type != 'Polygon' or not p.intersects(open_sea): continue
+        keep.append(Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area >= 30000]))
+    return unary_union(keep).simplify(12)
+tide = {'step': .5, 'levels': [], 'edges': [], 'cover': {k: [] for k in Z}}
+sea_in = sea_m.buffer(-25)  # the water's edge, leaving out where the water area is only cut off by the coastline or the edge of our data
+zm = {k: transform(to_m, g) for k, g in Z.items()}
+for i in range(28):
+    h = i * .5
+    w = under(h)
+    # snap to a ~10 m grid in a way that keeps the shapes valid (plain rounding made rings cross,
+    # and the map then filled the wrong parts)
+    tide['levels'].append(mapping(shapely.set_precision(transform(to_ll, w), 1e-4)))
+    e = w.boundary.intersection(sea_in) if not w.is_empty else LineString()
+    e = [l for l in getattr(e, 'geoms', [e]) if l.geom_type == 'LineString' and l.length > 150]
+    tide['edges'].append(json.loads(json.dumps(mapping(transform(to_ll, MultiLineString(e)))), parse_float=lambda s: round(float(s), 4)))
+    for k, g in zm.items(): tide['cover'][k].append(round(g.intersection(w).area / g.area, 2))
+# a separate file, data/tide-water.json, so the map can draw the beaches before it loads
+json.dump(tide, open(out.replace('zones.json', 'tide-water.json'), 'w'), separators=(',', ':'))
+print('tide water', len(json.dumps(tide, separators=(',', ':'))), 'bytes;', {k: v[::4] for k, v in tide['cover'].items()})
 res['jetty'] = jetty_ll
 res['seams'] = json.loads(json.dumps(mapping(transform(to_ll, MultiLineString(seams)))), parse_float=lambda s: round(float(s), 6))
 json.dump(res, open(out, 'w'), separators=(',', ':'))

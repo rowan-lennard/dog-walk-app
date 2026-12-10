@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,700,100,1;1,9..144,600,100,1&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f1eee6,#181d1b);--ink:light-dark(#1d2623,#eef1ec);--mute:light-dark(#56605d,#a8b2ad);--line:light-dark(#e4dccb,#343c39);--card:light-dark(#fffdf7,#1c2321);--off:light-dark(#0e8a73,#2bbf9e);--lead:light-dark(#e3a008,#f2b33d);--no:light-dark(#d7392b,#ff6655);--unk:light-dark(#7a4fd0,#b598ff);--on-off:light-dark(#fff,#0b1a16);--stripes:repeating-linear-gradient(45deg,var(--no) 0 3px,color-mix(in srgb,var(--no) 18%,transparent) 3px 7px);--unkstripes:repeating-linear-gradient(-45deg,var(--unk) 0 3px,color-mix(in srgb,var(--unk) 18%,transparent) 3px 7px);--peek:118px}
+:root{color-scheme:light dark;--bg:light-dark(#f1eee6,#181d1b);--ink:light-dark(#1d2623,#eef1ec);--mute:light-dark(#56605d,#a8b2ad);--line:light-dark(#e4dccb,#343c39);--card:light-dark(#fffdf7,#1c2321);--off:light-dark(#0e8a73,#2bbf9e);--lead:light-dark(#e3a008,#f2b33d);--no:light-dark(#d7392b,#ff6655);--unk:light-dark(#7a4fd0,#b598ff);--on-off:light-dark(#fff,#0b1a16);--sea-ink:light-dark(#2f6170,#86aeb8);--stripes:repeating-linear-gradient(45deg,var(--no) 0 3px,color-mix(in srgb,var(--no) 18%,transparent) 3px 7px);--unkstripes:repeating-linear-gradient(-45deg,var(--unk) 0 3px,color-mix(in srgb,var(--unk) 18%,transparent) 3px 7px);--peek:118px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
@@ -106,6 +106,19 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 .yr i[data-v=lead]{background:var(--lead);color:#1d1600}.yr i[data-v=no]{background:var(--stripes);color:var(--ink);font-weight:700;text-shadow:0 0 3px var(--card),0 0 3px var(--card)}
 .yr i.cur{outline:2px solid var(--ink);outline-offset:1px}
 .warn{border-left:4px solid var(--lead);padding-left:10px}
+/* tides: a small pill under the search, and a day curve in the sheet */
+.tidepill[hidden]{display:none}
+.tidepill{justify-self:start;display:flex;align-items:center;gap:6px;height:34px;border:0;border-radius:17px;padding:0 12px 0 10px;background:var(--card);box-shadow:0 1px 6px rgb(0 0 0/.2);font-size:14px;color:var(--ink);cursor:pointer}
+.tidepill svg{width:18px;height:18px;flex:none;color:var(--sea-ink)}
+.tc{display:block;width:100%;height:auto;margin:10px 0 2px;overflow:visible}
+.tc text{font-size:10px;fill:var(--mute)}
+.tc .ln{fill:none;stroke:var(--sea-ink);stroke-width:2;stroke-linejoin:round}
+.tc .ar{fill:var(--sea-ink);opacity:.12}
+.tc .now{stroke:var(--ink);stroke-width:1.5}
+.tc .dot{fill:var(--ink);stroke:var(--card);stroke-width:2}
+.tl{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tl li{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}.tl li b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.good{border-left:4px solid var(--off);padding-left:10px}
 .msg{margin:2px 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg)}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 .nav button{all:unset;cursor:pointer;min-height:44px;padding:0 6px;font-weight:700;display:flex;align-items:center;gap:4px;max-width:44%}
@@ -133,13 +146,14 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
  </div>
  <div class="ctl" id="ctl" hidden>
   <input type="date" id="day" aria-label="Day">
-  <span class="hr"><input type="range" id="hour" min="0" max="23" step="1" aria-label="Time of day"><output id="hourOut"></output></span>
+  <span class="hr"><input type="range" id="hour" min="0" max="1425" step="15" aria-label="Time of day"><output id="hourOut"></output></span>
   <button class="chip" data-p="now">Now</button><button class="chip" data-p="aft">Summer afternoon</button><button class="chip" data-p="eve">Summer evening</button>
  </div>
  <div class="find">
   <input type="search" id="q" placeholder="Find a beach" aria-label="Find a beach" autocomplete="off" aria-controls="res" aria-expanded="false">
  </div>
  <ul class="res" id="res" hidden></ul>
+ <button class="tidepill" id="tidePill" hidden aria-controls="dTide"></button>
 </div>
 
 <section class="sheet" id="sheet" aria-label="Beach rules">
@@ -151,6 +165,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
   <p id="msg" class="msg" role="status" hidden></p>
   <div id="one" class="one" hidden></div>
   <details id="dStretch"><summary>Stretches <span class="small" id="cnt"></span></summary><p class="small" id="none" hidden>No stretches in this part of the map. Search for a beach or tap the locate button.</p><ul class="zl" id="zl"></ul></details>
+  <details id="dTide"><summary>Tides <span class="small" id="tideSum"></span></summary><div id="tideBox"><p class="small">Loading the tide times…</p></div></details>
   <details><summary>Coming up</summary><p class="small" style="margin:0 0 10px">The next rule changes after the time you picked. In a finished app, these would be alerts for your saved beaches.</p><ol id="next"></ol></details>
   <details class="key"><summary>Key and sources</summary>
    <p><i class="sw"></i><b>Off lead OK.</b> No lead rule, but your dog must be under control.</p>
@@ -194,6 +209,7 @@ const ids=Object.keys(Z);
 const pad=n=>String(n).padStart(2,'0');
 const hf=h=>h===0||h===24?'midnight':h===12?'noon':h<12?h+' am':(h-12)+' pm';
 const dm=a=>a[1]+' '+MON[a[0]-1];
+const hm=d=>{const h=d.getHours(),m=d.getMinutes();return m?(h%12||12)+':'+pad(m)+(h<12?' am':' pm'):hf(h)};
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hit=(r,d)=>{const md=(d.getMonth()+1)*100+d.getDate(),f=r.from[0]*100+r.from[1],t=r.to[0]*100+r.to[1];
  if(!(f<=t?md>=f&&md<=t:md>=f||md<=t))return false;if(r.h){const h=d.getHours();return h>=r.h[0]&&h<r.h[1]}return true};
@@ -202,7 +218,7 @@ const desc=z=>{if(z.v==='unk')return z.unk;if(!z.rules)return LBL[z.v]+' all yea
  return z.rules.map(r=>LBL[r.v]+' from '+dm(r.from)+' to '+dm(r.to)+(r.h?', '+hf(r.h[0])+' to '+hf(r.h[1]):'')+'.').join(' ')+' '+LBL[z.v]+' the rest of the time.'};
 const $=id=>document.getElementById(id);
 const day=$('day'),hour=$('hour'),sheet=$('sheet'),body=$('body'),one=$('one');
-const pick=()=>{const [y,m,d]=(day.value||ymd(new Date())).split('-').map(Number);return new Date(y,m-1,d,+hour.value)};
+const pick=()=>{const [y,m,d]=(day.value||ymd(new Date())).split('-').map(Number);return new Date(y,m-1,d,0,+hour.value)};
 let sel=null,map=null;const G={},BB={};
 const peek=()=>parseInt(getComputedStyle(document.documentElement).getPropertyValue('--peek'));
 
@@ -228,9 +244,10 @@ $('cnt').textContent=ids.length;
 
 const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null,i=ids.indexOf(id);
  one.innerHTML=`<div class="one-top"><div><h2>${z.name}</h2><p class="small" style="margin:4px 0 10px">${z.span}${z.km?` · about ${z.km} km`:''}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
- <span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hf(d.getHours())}</span>
+ <span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hm(d)}</span>
  <p>${desc(z)}</p>${v==='unk'?'':`<div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
  <p class="small" style="margin:0">Each month at noon</p>`}
+ ${tideCard(id,d)}
  ${z.notes?`<ul>${z.notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
  ${(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}
  ${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
@@ -310,11 +327,70 @@ const answer=()=>{const d=pick(),list=ids.filter(id=>VIS.has(id)&&(VW[id]??1)>0)
  sub.innerHTML=['no','lead','unk','off'].filter(k=>by[k].length).map((k,i)=>{const w=i?HEAD[k]:HEAD[k][0].toUpperCase()+HEAD[k].slice(1);
   return `<b>${w}</b> at `+nameList(by[k],d,k!=='off'&&k!=='unk')}).join('; ')+'.'};
 
-const render=()=>{const d=pick();$('hourOut').textContent=hf(+hour.value);
+
+/* ---- tides ----
+   Heights in metres above chart datum, predicted from the Hinkley Point tide gauge's constants
+   (data/tides.json, TICON-4 via the Neaps tide database). The sea's edge at each height comes
+   from the seabed grid (data/tide-water.json, built by build_zones.py). Both are estimates. */
+const TD={p:null,T:null,W:null};
+const NSCT=['North Somerset Council: tide times','https://n-somerset.gov.uk/my-services/libraries-leisure-open-spaces/beaches-coast/tide-times'];
+const UKHO=['Admiralty EasyTide','https://easytide.admiralty.co.uk/'];
+const tlev=t=>TD.p.getWaterLevelAtTime({time:t}).level;
+const tday=d=>{const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+ return {a,b,ex:TD.p.getExtremesPrediction({start:a,end:b}).map(e=>({t:e.time,h:e.level,hi:e.high}))}};
+const tnext=d=>TD.p.getExtremesPrediction({start:d,end:new Date(+d+15*36e5)}).map(e=>({t:e.time,h:e.level,hi:e.high}))[0];
+const m1=h=>h.toFixed(1)+' m';
+/* share of a stretch under water at height h, from the 0.5 m steps in tide-water.json */
+const covered=(id,h)=>{const c=TD.W&&TD.W.cover[id];if(!c)return null;return c[Math.max(0,Math.min(c.length-1,Math.round(h/TD.W.step)))]};
+const tstate=d=>{const h=tlev(d),n=tnext(d),up=n?n.hi:tlev(new Date(+d+6e5))>h,turn=n&&n.t-d<20*6e4;return {h,up,n,turn}};
+const TIDEICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7m-3-3 3 3 3-3"/></svg>';
+/* a day of tide as a small chart; with a stretch, the background shows its rules through the day */
+const tchart=(d,id)=>{const {a,ex}=tday(d),W=288,Hh=96,top=8,bot=78,y=h=>bot-(Math.max(-.5,Math.min(13.5,h))/13.5)*(bot-top),x=m=>m/5;
+ let bands='';if(id){const z=Z[id];let s=0,v=st(z,new Date(+a));
+  for(let m=15;m<=1440;m+=15){const nv=m<1440?st(z,new Date(+a+m*6e4)):null;if(nv!==v){
+   bands+=`<rect x="${x(s)}" y="${top-4}" width="${x(m)-x(s)}" height="${bot-top+4}" fill="var(--${v})" opacity="${v==='no'?.22:.18}"/>`;s=m;v=nv}}}
+ const pts=[];for(let m=0;m<=1440;m+=10)pts.push(x(m).toFixed(1)+','+y(tlev(new Date(+a+m*6e4))).toFixed(1));
+ const nm=(d-a)/6e4,ny=y(tlev(d));
+ const lab=ex.map(e=>{const m=(e.t-a)/6e4,X=Math.max(14,Math.min(W-14,x(m)));return `<text x="${X}" y="${e.hi?y(e.h)-5:y(e.h)+12}" text-anchor="middle">${e.hi?'High':'Low'}</text>`}).join('');
+ return `<svg class="tc" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Tide through the day">${bands}
+  <polygon class="ar" points="0,${bot} ${pts.join(' ')} ${W},${bot}"/><polyline class="ln" points="${pts.join(' ')}"/>${lab}
+  <line x1="0" y1="${bot}" x2="${W}" y2="${bot}" stroke="var(--line)"/>
+  ${[6,12,18].map(h=>`<text x="${x(h*60)}" y="${Hh-2}" text-anchor="middle">${hf(h)}</text>`).join('')}
+  <line class="now" x1="${x(nm)}" y1="${top-4}" x2="${x(nm)}" y2="${bot}"/><circle class="dot" cx="${x(nm)}" cy="${ny}" r="4"/></svg>`};
+const tlist=d=>`<ul class="tl">${tday(d).ex.map(e=>`<li><b>${e.hi?'High tide':'Low tide'}</b>${hm(e.t)} · ${m1(e.h)}</li>`).join('')}</ul>`;
+const tsrc=()=>`<p class="small">Times and heights are our estimate from the Hinkley Point tide gauge, a few km south of Burnham. High tides match the official times to within a few minutes; low tides can be 20 minutes and 30 cm out. Weather can change them too. Check the official times before you go: <a href="${NSCT[1]}">${NSCT[0]}</a> or <a href="${UKHO[1]}">${UKHO[0]}</a>.</p>
+ <p class="small">On the map, the sea is drawn where it roughly reaches at the time you picked, with a line at the water’s edge, so beaches under water fade out. It comes from seabed data with about 115 m detail, so it’s a rough guide, not exact.</p>
+ <p class="small">Source: tide constants from <a href="${TD.T.links.ticon}">TICON-4</a> (CC BY 4.0) via the <a href="${TD.T.links.neaps}">Neaps tide database</a>; seabed from <a href="${EMO[1]}">EMODnet Bathymetry</a>. Checked 10 Dec 2026.</p>`;
+/* when today a stretch both allows dogs and still has at least half its sand out of the water */
+const goodTimes=(id,d)=>{const {a}=tday(d),out=[];let s=null;
+ for(let m=360;m<=1320;m+=15){const t=new Date(+a+m*6e4),ok=m<1320&&!['no','unk'].includes(st(Z[id],t))&&(covered(id,tlev(t))??0)<.5;
+  if(ok&&s===null)s=t;if(!ok&&s!==null){if(t-s>=36e5)out.push([s,t]);s=null}}
+ return out};
+const tideCard=(id,d)=>{if(!TD.p)return '';const {h,up,n}=tstate(d),c=covered(id,h),z=Z[id],g=goodTimes(id,d);
+ const cov=c==null?'':c>=.9?' The sea covers almost all of this beach.':c>=.6?` The sea covers most of this beach (about ${Math.round(c*10)*10}%).`:c>=.2?` The sea covers about ${Math.round(c*10)*10}% of this beach.`:' Most of the sand is out of the water.';
+ return `<h3 style="margin:18px 0 4px;font-size:16px">Tide on ${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</h3>
+ <p style="margin:0">At ${hm(d)} the tide is ${m1(h)} and ${up?'coming in':'going out'}${n?`, ${n.hi?'high':'low'} at ${hm(n.t)}`:''}.${cov}</p>
+ ${tchart(d,id)}<p class="small" style="margin:0">The line is the tide; the shading behind it is this beach’s rules through the day.</p>
+ ${z.v==='unk'?`<p class="small">We haven’t confirmed this beach’s dog rules, so we can’t say when dogs are allowed. Check the signs.</p>`:g.length?`<p class="good"><b>Dogs allowed and at least half the sand out of the water:</b> ${g.map(([s,t])=>hm(s)+' to '+hm(t)).join(', ')}.</p>`:`<p class="warn">Between 6 am and 10 pm there’s no time this day when dogs are allowed here and at least half the sand is out of the water.</p>`}
+ <p class="small" style="margin-top:-6px">Looks at 6 am to 10 pm only.</p>
+ <p class="small">Tide times are an estimate; see Tides below the stretches for the details and official times.</p>`};
+const tideUI=d=>{if(!TD.p)return;const {h,up,n}=tstate(d),pill=$('tidePill');
+ const {turn}=tstate(d);pill.hidden=false;pill.innerHTML=TIDEICON+`<span>${turn?`${n.hi?'High':'Low'} tide about now, ${hm(n.t)}`:`Tide ${up?'coming in':'going out'}${n?` · ${n.hi?'high':'low'} ${hm(n.t)}`:''}`}</span>`;
+ $('tideSum').textContent=m1(h);
+ $('tideBox').innerHTML=`<p style="margin:0">${d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}. At ${hm(d)} the tide is about ${m1(h)} and ${up?'coming in':'going out'}.</p>${tchart(d)}${tlist(d)}${tsrc()}`;
+ if(map&&map.getSource('tidewater')&&TD.W){const W=TD.W,i=Math.max(0,Math.min(W.levels.length-1,Math.round(h/W.step)));
+  map.getSource('tidewater').setData({type:'Feature',properties:{},geometry:W.levels[i]});map.getSource('tideedge').setData({type:'Feature',properties:{t:'Sea at '+hm(d)},geometry:W.edges[i]})}};
+$('tidePill').addEventListener('click',()=>{const t=$('dTide');t.open=true;select(null);setSnap(Math.max(1,snap));setTimeout(()=>t.scrollIntoView({block:'start',behavior:'smooth'}),300)});
+Promise.all([import('./vendor/tide-predictor.js'),fetch('data/tides.json').then(r=>r.json())]).then(([m,T])=>{
+ TD.T=T;TD.p=m.createTidePredictor(T.constituents,{offset:T.msl});render()}).catch(e=>{console.error(e);$('tideBox').innerHTML='<p class="small">Couldn’t load the tide times.</p>'});
+fetch('data/tide-water.json').then(r=>r.json()).then(W=>{TD.W=W;if(TD.p)render()}).catch(e=>console.error(e));
+
+const render=()=>{const d=pick();$('hourOut').textContent=hm(d);
  for(const id of ids){const z=Z[id],v=st(z,d);
   document.querySelector(`.zl [data-z="${id}"]`).dataset.v=v;document.querySelector(`[data-s="${id}"]`).textContent=LBL[v]}
  paint();
- $('whenTxt').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+', '+hf(d.getHours());
+ $('whenTxt').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+', '+hm(d);
+ tideUI(d);
  answer();
  const out=[];let prev=ids.map(id=>st(Z[id],d));
  for(let i=1;i<=24*370&&out.length<3;i++){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours()+i),v=ids.map(id=>st(Z[id],t));
@@ -325,8 +401,8 @@ const render=()=>{const d=pick();$('hourOut').textContent=hf(+hour.value);
  if(sel)showOne(sel)};
 
 $('zl').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)select(b.dataset.z,true)});
-const preset=p=>{const n=new Date();if(p==='now'){day.value=ymd(n);hour.value=n.getHours()}
- else{let y=n.getFullYear();if(n>new Date(y,7,15,23))y++;day.value=y+'-08-15';hour.value=p==='aft'?14:20}render()};
+const preset=p=>{const n=new Date();if(p==='now'){day.value=ymd(n);hour.value=n.getHours()*60+Math.floor(n.getMinutes()/15)*15}
+ else{let y=n.getFullYear();if(n>new Date(y,7,15,23))y++;day.value=y+'-08-15';hour.value=(p==='aft'?14:20)*60}render()};
 document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>preset(c.dataset.p)));
 day.addEventListener('change',render);day.addEventListener('input',render);hour.addEventListener('input',render);
 $('when').addEventListener('click',()=>{const c=$('ctl'),o=c.hidden;c.hidden=!o;$('when').setAttribute('aria-expanded',o)});
@@ -399,7 +475,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const L=basemaps.layers('pm',flavor,{lang:'en'}),at=id=>L.findIndex(l=>l.id===id);
   const piers=L.filter(l=>l.id==='landuse_pier'||l.id==='roads_pier');for(const l of piers)L.splice(at(l.id),1);
   const src={pm:{type:'vector',url:'pmtiles://'+base+'data/somerset.pmtiles',attribution:'<a href="https://protomaps.com">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
-   zones:{type:'geojson',data:{type:'FeatureCollection',features:[]}},me:{type:'geojson',data:{type:'FeatureCollection',features:[]}}};
+   zones:{type:'geojson',data:{type:'FeatureCollection',features:[]}},tidewater:{type:'geojson',data:{type:'FeatureCollection',features:[]}},tideedge:{type:'geojson',data:{type:'FeatureCollection',features:[]}},me:{type:'geojson',data:{type:'FeatureCollection',features:[]}}};
   const add=(after,...ls)=>L.splice(at(after)+1,0,...ls);
   /* 1. coastal band and mud flats over the inland land */
   const under=[];
@@ -450,6 +526,11 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    {id:'z-unkfill',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-pattern':'unkstripes'}},
    {id:'z-unkline',type:'line',source:'zones',filter:['==',['get','v'],'unk'],layout:{'line-join':'round'},paint:{'line-color':C.unk,'line-width':1.6,'line-offset':.8}},
    {id:'z-line',type:'line',source:'zones',filter:['!=',['get','v'],'unk'],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
+   /* the sea at the picked time (tide-water.json), over the beaches so you can see how much sand is left */
+   {id:'tide-fill',type:'fill',source:'tidewater',paint:{'fill-color':C.sea,'fill-opacity':.8}},
+   {id:'tide-edge',type:'line',source:'tideedge',minzoom:10,layout:{'line-join':'round'},paint:{'line-color':C.depth,'line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],10,.8,15,1.6]}},
+   {id:'tide-lbl',type:'symbol',source:'tideedge',minzoom:12.5,layout:{'symbol-placement':'line','symbol-spacing':420,'text-field':['get','t'],'text-font':['Noto Sans Italic'],'text-size':10.5,'text-max-angle':40,'text-offset':[0,-.8],'text-padding':8},
+    paint:{'text-color':C.depth,'text-halo-color':C.sea,'text-halo-width':1.6}},
    /* the high-tide line goes over the beach areas, so it shows how much sand is left at high tide, but under the piers */
    ...hwL,
    ...piers.map(l=>l.type==='fill'?{...l,paint:{'fill-color':C.pier}}:{...l,paint:{...l.paint,'line-color':C.pier}}),
