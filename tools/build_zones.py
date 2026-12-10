@@ -55,6 +55,33 @@ for k, g in Z.items():
     m = json.loads(json.dumps(mapping(gs)), parse_float=lambda s: round(float(s), 5))
     res['zones'][k] = {'km': km, 'geom': m}
     print(k, gs.geom_type, round(gm.area / 1e4, 1), 'ha', km, 'km')
+# Promenades, drawn as on-lead lines. Weston: OSM's "The Promenade". Burnham: the
+# seafront footway along the Esplanade road (its lead rule is unconfirmed, so the
+# page draws it as unconfirmed). Footways within 20 m of the road for most of their
+# length count; crossings and stubs don't.
+def ways(f):
+    for e in d['elements']:
+        if e['type'] == 'way' and f(e.get('tags', {})):
+            yield e, transform(to_m, LineString([(p['lon'], p['lat']) for p in e['geometry']]))
+def esplanade(s_, n_):
+    road = unary_union([ln for e, ln in ways(lambda t: t.get('highway') and t.get('name') == 'Esplanade') if s_ <= e['geometry'][0]['lat'] <= n_])
+    near = road.buffer(20)
+    return [ln for e, ln in ways(lambda t: t.get('highway') in ('footway', 'pedestrian', 'path') and t.get('footway') != 'crossing')
+            if ln.length > 30 and s_ <= e['geometry'][0]['lat'] <= n_ and ln.intersection(near).length > .7 * ln.length]
+res['proms'] = {}
+for k, parts in (('weston', [ln for e, ln in ways(lambda t: t.get('name') == 'The Promenade' and t.get('highway'))]),
+                 ('burnham', esplanade(51.2270, 51.2425))):
+    if not parts: continue
+    # a closed way is a paved area (Weston's promenade is mapped as one): keep it as a polygon
+    if all(l.is_ring for l in parts):
+        g = unary_union([Polygon(l.coords).buffer(0) for l in parts]).simplify(1)
+        print('prom', k, 'area', round(g.area), 'm2')
+    else:
+        u = unary_union(parts)
+        g = linemerge(u) if u.geom_type == 'MultiLineString' else u
+        g = MultiLineString([l.simplify(1.5) for l in getattr(g, 'geoms', [g]) if l.length > 20])
+        print('prom', k, len(g.geoms), 'pieces', round(g.length / 1000, 2), 'km')
+    res['proms'][k] = json.loads(json.dumps(mapping(transform(to_ll, g))), parse_float=lambda s: round(float(s), 6))
 # Tidal mud flats, drawn dotted under the beaches.
 mud = []
 for e in d['elements']:
