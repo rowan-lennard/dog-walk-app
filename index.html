@@ -91,7 +91,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 @media(min-width:900px){
  .sheet{top:12px;bottom:12px;left:12px;right:auto;width:390px;height:auto;border-radius:16px;transform:none!important}
  .handle{display:none}.head{cursor:default;padding-top:18px}.big{font-size:40px}
- .topbar{left:414px;top:22px;right:auto;width:min(560px,calc(100vw - 440px))}
+ .topbar{left:414px;top:22px;right:auto;width:min(720px,calc(100vw - 440px))}
  .maplibregl-ctrl-top-right{top:auto}
 }
 </style>
@@ -253,7 +253,8 @@ const q=$('q'),res=$('res');let hits=[],hi=-1;
 const norm=t=>t.toLowerCase().replace(/[^a-z0-9 ]/g,'');
 const showRes=open=>{res.hidden=!open;q.setAttribute('aria-expanded',open)};
 const listRes=()=>{const t=norm(q.value.trim()),d=pick(),m=x=>!t||norm(x.name+' '+x.span).includes(t);
- const tw=TOWNS.filter(m),zs=ids.filter(id=>m(Z[id]));hits=[...tw.map(x=>({town:x})),...zs.map(id=>({id}))];hi=-1;
+ const rank=x=>!t||norm(x.name).includes(t)?0:1,by=(a,b)=>rank(a)-rank(b);
+ const tw=TOWNS.filter(m).sort(by),zs=ids.filter(id=>m(Z[id])).sort((a,b)=>by(Z[a],Z[b]));hits=[...tw.map(x=>({town:x})),...zs.map(id=>({id}))];hi=-1;
  let n=0;const row=h=>{const i=n++;if(h.town)return `<li><button data-i="${i}" tabindex="-1"><i></i><span><b style="color:var(--ink)">${h.town.name}</b><br>${h.town.span}</span></button></li>`;
   const z=Z[h.id],v=st(z,d);return `<li><button data-i="${i}" data-v="${v}" tabindex="-1"><i></i><span><b style="color:var(--ink)">${z.name}</b><br>${z.span}</span><em class="st">${LBL[v]}</em></button></li>`};
  res.innerHTML=(tw.length?'<li><b>Places</b></li>'+tw.map(x=>row({town:x})).join(''):'')+(zs.length?'<li><b>Stretches</b></li>'+zs.map(id=>row({id})).join(''):'')||'<li class="small" style="padding:10px">No beaches match. We cover Sand Bay to Burnham-on-Sea for now.</li>'};
@@ -329,7 +330,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    const cs=ring(g.geom);BB[id]=[[Math.min(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1]))],[Math.max(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[1]))]];
    document.querySelector(`[data-k="${id}"]`).textContent=`${Z[id].span} · ≈${g.km} km`}
   /* soft limits: pan a little beyond the covered coast, no further */
-  const all=union(ids);BOUND=[[all[0][0]-.12,all[0][1]-.07],[all[1][0]+.12,all[1][1]+.07]];map.setMaxBounds(BOUND);
+  const all=union(ids);BOUND=[[all[0][0]-.3,all[0][1]-.09],[all[1][0]+.3,all[1][1]+.09]];map.setMaxBounds(BOUND);
   map.addImage('hatch',hatch(),{pixelRatio:2});
   if(D.mask){map.addSource('mask',{type:'geojson',data:D.mask});map.addLayer({id:'mask',type:'fill',source:'mask',paint:{'fill-color':paper,'fill-opacity':dark?.5:.55}})}
   map.addSource('zones',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
