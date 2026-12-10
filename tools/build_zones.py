@@ -68,6 +68,15 @@ ux, uy = ax[1][0] - ax[0][0], ax[1][1] - ax[0][1]; n = (ux * ux + uy * uy) ** .5
 if ux < 0: ux, uy = -ux, -uy
 c = gp.minimum_rotated_rectangle.centroid
 C['grandpier'] = LineString([(c.x - ux * 4000, c.y - uy * 4000), (c.x + ux * 4000, c.y + uy * 4000)])
+# Burnham's jetty is mapped as the emergency-access way that runs out along it
+# (way 893658630): break along that line.
+jt = E.get(('way', 893658630))
+if jt:
+    a_ = transform(to_m, Point(jt['geometry'][0]['lon'], jt['geometry'][0]['lat']))
+    b_ = transform(to_m, Point(jt['geometry'][-1]['lon'], jt['geometry'][-1]['lat']))
+    ux, uy = b_.x - a_.x, b_.y - a_.y; n = (ux * ux + uy * uy) ** .5; ux, uy = ux / n, uy / n
+    C['jetty'] = LineString([(a_.x - ux * 4000, a_.y - uy * 4000), (b_.x + ux * 4000, b_.y + uy * 4000)])
+else: print('jetty way missing, using a cut at right angles to the shore')
 # Burnham's runs: the mapped Berrow beach joined to the strip along the shore
 south = unary_union([berrow, bur])
 Z = {

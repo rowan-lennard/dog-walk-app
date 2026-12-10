@@ -432,7 +432,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   /* fade the land more than ~1.5 km from a stretch; drawn under the sea so the water and mud stay clear */
   if(D.mask){src.mask={type:'geojson',data:D.mask};L.splice(at('water'),0,{id:'mask',type:'fill',source:'mask',paint:{'fill-color':C.land,'fill-opacity':.55}})}
   /* 3-6. rule areas, then piers on top of them; all before the labels */
-  const col=['match',['get','v'],'lead',C.lead,'no',C.no,C.off],firstLabel=L.find(l=>l.type==='symbol').id,mid=[];
+  const col=['match',['get','v'],'lead',C.lead,'no',C.no,C.off],firstLabel=L.find(l=>l.type==='symbol'&&l.source==='pm').id,mid=[];
   const inset=['interpolate',['linear'],['zoom'],10,1.5,14,1.25]; /* half the outline width, so each outline sits just inside its own area (positive = right of the line, which is inside for these rings on screen) */
   mid.push(
    {id:'z-fill',type:'fill',source:'zones',filter:['!=',['get','v'],'no'],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
