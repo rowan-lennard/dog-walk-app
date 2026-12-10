@@ -124,38 +124,36 @@ for e in d['elements']:
 if mud:
     mm = transform(to_m, unary_union(mud)).simplify(8)
     res['mud'] = json.loads(json.dumps(mapping(transform(to_ll, mm))), parse_float=lambda s: round(float(s), 5))
-# Depth lines, as in style option B: a solid line on the low-water edge (the
-# coastline plus the mud flats), then a dashed one about 270 m and a dotted one
-# about 700 m beyond it, the spacing measured off the mockup. OSM coastlines
-# run with the sea on the right, which tells us which side of each line is sea.
-from shapely.geometry import Point
+# Depth lines from EMODnet's seabed grid (data/bathy.tif, fetched by the "Fetch
+# seabed depths" workflow). Heights are metres above Lowest Astronomical Tide (LAT),
+# so the 0 m line is where the beach and mud stop drying out at the lowest tides,
+# and -2 / -5 m is the depth of water there at the lowest tides. The grid is about
+# 115 m, so the lines are a rough guide, smoothed a little. Drawn solid, dashed,
+# dotted as in style option B.
+import numpy as np, tifffile
 from shapely.ops import nearest_points
-coast_lines = list(getattr(cm, 'geoms', [cm]))
-def seaward(p):
-    ln = min(coast_lines, key=lambda l: l.distance(p))
-    d = ln.project(p); a = ln.interpolate(max(d - 5, 0)); b = ln.interpolate(min(d + 5, ln.length))
-    q = ln.interpolate(d)
-    return (b.x - a.x) * (p.y - q.y) - (b.y - a.y) * (p.x - q.x) < 0
-low = unary_union([cm.buffer(30)] + ([transform(to_m, unary_union(mud))] if mud else []))
-inner_box = transform(to_m, box(-3.115, 51.205, -2.905, 51.395))
+from skimage.measure import find_contours
+from scipy.ndimage import gaussian_filter, zoom
+tf = tifffile.TiffFile('data/bathy.tif')
+grid = tf.asarray().astype('float64')
+mt = tf.pages[0].tags[34264].value  # ModelTransformation: lon = x0 + col * sx, lat = y0 - row * sy
+sx, x0, sy, y0 = mt[0], mt[3], -mt[5], mt[7]
+up = 3  # resample to ~38 m cells before contouring, for smoother lines
+gz = gaussian_filter(zoom(grid, up, order=3), 1.2)
+# scipy's zoom maps output index i to input index i * (n - 1) / (N - 1)
+ky, kx = (grid.shape[0] - 1) / (gz.shape[0] - 1), (grid.shape[1] - 1) / (gz.shape[1] - 1)
 res['depth'] = []
-for dist in (0, 270, 700):
-    ring = (low.buffer(dist, resolution=8) if dist else low).boundary.simplify(10).intersection(inner_box)
+for lvl in (0, -2, -5):
     keep = []
-    for ln in getattr(ring, 'geoms', [ring]):
-        if ln.length < 1: continue
-        n = max(2, int(ln.length // 40)); pts = [ln.interpolate(i / n, normalized=True) for i in range(n + 1)]
-        run = []
-        for pt in pts:
-            if seaward(pt): run.append((pt.x, pt.y))
-            else:
-                if len(run) > 3: keep.append(LineString(run))
-                run = []
-        if len(run) > 3: keep.append(LineString(run))
-    keep = [l for l in keep if l.length > 400]
-    g = transform(to_ll, MultiLineString([l.simplify(8) for l in keep]))
-    res['depth'].append(json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 5)))
-    print('depth', dist, len(keep), 'lines', round(sum(l.length for l in keep) / 1000, 1), 'km')
+    for c in find_contours(gz, lvl):
+        # pixel centres: row r, col c -> lat/lon
+        ll = [(x0 + (cc * kx + .5) * sx, y0 - (rr * ky + .5) * sy) for rr, cc in c]
+        ln = transform(to_m, LineString(ll))
+        if ln.length < 600: continue
+        keep.append(ln.simplify(6))
+    g = transform(to_ll, MultiLineString(keep))
+    res['depth'].append({'m': -lvl, 'geom': json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 5))})
+    print('depth', lvl, len(keep), 'lines', round(sum(l.length for l in keep) / 1000, 1), 'km')
 # Hazard markers sit on the OSM mud flats in each area: the point of the mud
 # nearest the middle of the area's beach, so the marker is in view with the beach.
 res['hazards'] = {}

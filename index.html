@@ -240,6 +240,17 @@ const showHaz=k=>{const h=H[k];sel=null;paint();one.hidden=false;$('msg').hidden
  one.innerHTML=`<div class="one-top"><div><h2>${h.name}</h2><p class="small" style="margin:4px 0 10px">${h.span}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  <span class="badge" data-v="haz">Hazard</span><p>${h.txt}</p>${srcLine(h.src,h.checked)}`;
  $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
+/* depth lines: what they mean, and why the sea is usually much deeper than they say */
+const DTXT={0:['Lowest tide line','Where the sand and mud end at the very lowest tides. Past this line there is always some water.'],
+ 2:['About 2 m deep at the lowest tides','At the lowest tides of the year the water here is about 2 m deep, enough for a dog to be swimming.'],
+ 5:['About 5 m deep at the lowest tides','At the lowest tides of the year the water here is about 5 m deep.']};
+const EMO=['EMODnet Bathymetry: seabed depths (DTM 2024)','https://emodnet.ec.europa.eu/bathymetry'];
+const showDepth=m=>{const t=DTXT[m];sel=null;paint();one.hidden=false;$('msg').hidden=true;
+ one.innerHTML=`<div class="one-top"><div><h2>${t[0]}</h2><p class="small" style="margin:4px 0 10px">Depth line</p></div><button class="x" id="close" aria-label="Close">×</button></div>
+ <p>${t[1]}</p><p class="warn"><b>Watch out:</b> the Bristol Channel has one of the biggest tidal ranges in the world, so most of the time it is many metres deeper than this, and the tide moves fast. Somerset Council warns of strong currents at Burnham, and says water at Berrow and Brean is best reached 2 hours either side of high tide.</p>
+ <p class="small">Lines are drawn from seabed data with about 115 m detail, so treat them as a rough guide, not for navigation.</p>
+ <p class="small">Source: <a href="${EMO[1]}">${EMO[0]}</a> and <a href="${SBW[1]}">${SBW[0]}</a>. Checked 10 Dec 2026.</p>`;
+ $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 const showProm=k=>{const p=P[k];sel=null;paint();
  one.hidden=false;$('msg').hidden=true;
  one.innerHTML=`<div class="one-top"><div><h2>${p.name}</h2><p class="small" style="margin:4px 0 10px">${p.span}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
@@ -382,11 +393,16 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   if(D.mud){src.mud={type:'geojson',data:D.mud};
    sea.push({id:'mud',type:'fill',source:'mud',paint:{'fill-color':C.mud}},{id:'mud-dots',type:'fill',source:'mud',paint:{'fill-pattern':'dots'}})}
   sea.push({id:'coastline',type:'line',source:'pm','source-layer':'water',filter:['==',['geometry-type'],'Polygon'],minzoom:9,paint:{'line-color':C.coast,'line-width':['interpolate',['linear'],['zoom'],9,.4,15,1],'line-opacity':.7}});
-  /* option B's depth lines: solid on the low-water edge, then dashed, then dotted, each fainter (as in the mockup) */
-  const DEP=[{o:.55},{o:.38,dash:[5,3.75]},{o:.28,dash:[1.25,3.75]}];
-  (D.depth||[]).forEach((g,i)=>{if(!DEP[i])return;src['depth'+i]={type:'geojson',data:g};
-   sea.push({id:'depth'+i,type:'line',source:'depth'+i,minzoom:9,paint:{'line-color':C.depth,'line-opacity':DEP[i].o*(dark?1.3:1),
-    'line-width':['interpolate',['linear'],['zoom'],9,.7,13,.9,16,1.3],...(DEP[i].dash?{'line-dasharray':DEP[i].dash}:{})}})});
+  /* depth lines from EMODnet's seabed grid (build_zones.py): the lowest-tide line (0 m below LAT) solid,
+     then 2 m dashed and 5 m dotted, each fainter, as in style option B, with small labels along them */
+  const DEP={0:{o:.55,t:'Lowest tide'},2:{o:.42,dash:[5,3.75],t:'2 m'},5:{o:.34,dash:[1.25,3.75],t:'5 m'}};
+  (D.depth||[]).forEach((d,i)=>{const s=DEP[d.m];if(!s)return;
+   src['depth'+i]={type:'geojson',data:{type:'Feature',properties:{m:d.m},geometry:d.geom},...(i?{}:{attribution:'Depths <a href="https://emodnet.ec.europa.eu/bathymetry">EMODnet Bathymetry</a>'})};
+   sea.push({id:'depth'+i,type:'line',source:'depth'+i,minzoom:9,paint:{'line-color':C.depth,'line-opacity':s.o*(dark?1.3:1),
+    'line-width':['interpolate',['linear'],['zoom'],9,.7,13,.9,16,1.3],...(s.dash?{'line-dasharray':s.dash}:{})}},
+    {id:'depth'+i+'-lbl',type:'symbol',source:'depth'+i,minzoom:11,layout:{'symbol-placement':'line','symbol-spacing':320,'text-field':s.t,
+     'text-font':['Noto Sans Italic'],'text-size':11,'text-max-angle':60,'text-padding':6},
+     paint:{'text-color':C.depth,'text-opacity':dark?.9:.8,'text-halo-color':C.sea,'text-halo-width':1.4}})});
   add('water',...sea);
   /* fade the land more than ~1.5 km from a stretch; drawn under the sea so the water and mud stay clear */
   if(D.mask){src.mask={type:'geojson',data:D.mask};L.splice(at('water'),0,{id:'mask',type:'fill',source:'mask',paint:{'fill-color':C.land,'fill-opacity':.55}})}
@@ -459,10 +475,12 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const all=union(ids);BOUND=[[all[0][0]-.3,all[0][1]-.09],[all[1][0]+.3,all[1][1]+.09]];map.setMaxBounds(BOUND);
   const zl=['z-fill','z-nofill'];
   const pl=['prom-fill','prom-line','prom-unk'].filter(l=>map.getLayer(l)),hl=map.getLayer('hazards')?['hazards']:[];
+  const dl=[0,1,2].map(i=>'depth'+i).filter(l=>map.getLayer(l));
   map.on('click',e=>{const bx=[[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],pr=pl.length&&map.queryRenderedFeatures(bx,{layers:pl})[0];
    const hz=hl.length&&map.queryRenderedFeatures([[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]],{layers:hl})[0];if(hz)return showHaz(hz.properties.id);
-   if(pr)return showProm(pr.properties.id);const f=map.queryRenderedFeatures(bx,{layers:zl})[0];select(f?f.properties.id:null)});
-  map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:[...zl,...pl,...hl]}).length?'pointer':''});
+   if(pr)return showProm(pr.properties.id);const f=map.queryRenderedFeatures(bx,{layers:zl})[0];if(f)return select(f.properties.id);
+   const dp=dl.length&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:dl})[0];if(dp)return showDepth(dp.properties.m);select(null)});
+  map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:[...zl,...pl,...hl,...dl]}).length?'pointer':''});
   const inView=()=>{const b=map.getBounds();let n=0;
    for(const id of ids){const z=BB[id],on=!!z&&z[0][0]<=b.getEast()&&z[1][0]>=b.getWest()&&z[0][1]<=b.getNorth()&&z[1][1]>=b.getSouth();n+=on;if(on)VIS.add(id);else VIS.delete(id);document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
    $('cnt').textContent=n===ids.length?ids.length:`${n} in view`;$('none').hidden=n>0;answer()};
