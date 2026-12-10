@@ -82,6 +82,39 @@ for k, parts in (('weston', [ln for e, ln in ways(lambda t: t.get('name') == 'Th
         g = MultiLineString([l.simplify(1.5) for l in getattr(g, 'geoms', [g]) if l.length > 20])
         print('prom', k, len(g.geoms), 'pieces', round(g.length / 1000, 2), 'km')
     res['proms'][k] = json.loads(json.dumps(mapping(transform(to_ll, g))), parse_float=lambda s: round(float(s), 6))
+# Getting there and getting on the sand: car parks, bus stops and access points
+# (slipways, steps down to the beach, gates and entrances), as points.
+from shapely.geometry import Point
+shore_m = transform(to_m, unary_union(list(Z.values()) + [weston, berrow]))
+def pt_of(e):
+    if e['type'] == 'node': return Point(e['lon'], e['lat'])
+    if 'geometry' in e and e['geometry']:
+        g = LineString([(p['lon'], p['lat']) for p in e['geometry']]) if len(e['geometry']) > 1 else Point(e['geometry'][0]['lon'], e['geometry'][0]['lat'])
+        return g.centroid if g.geom_type == 'LineString' and not g.is_ring else (Polygon(g.coords).centroid if g.geom_type == 'LineString' else g)
+    if 'bounds' in e: b = e['bounds']; return Point((b['minlon'] + b['maxlon']) / 2, (b['minlat'] + b['maxlat']) / 2)
+feats = []
+for e in d['elements']:
+    t = e.get('tags', {}); kind = None
+    if t.get('amenity') == 'parking' and t.get('access', 'yes') not in ('private', 'no', 'customers') and t.get('parking') not in ('street_side', 'lane', 'on_kerb', 'half_on_kerb', 'garage_boxes'): kind = 'parking'
+    elif t.get('highway') == 'bus_stop': kind = 'bus'
+    elif t.get('leisure') == 'slipway' or t.get('highway') == 'steps' or t.get('barrier') in ('gate', 'entrance') or t.get('entrance'): kind = 'access'
+    if not kind: continue
+    if kind == 'access' and e['type'] == 'way' and t.get('highway') == 'steps':
+        ln = transform(to_m, LineString([(p['lon'], p['lat']) for p in e['geometry']]))
+        if ln.distance(shore_m) > 40: continue
+        a_, b_ = Point(ln.coords[0]), Point(ln.coords[-1])
+        pm = a_ if a_.distance(shore_m) < b_.distance(shore_m) else b_   # the end on the beach side
+    else:
+        pll = pt_of(e)
+        if pll is None: continue
+        pm = transform(to_m, pll)
+        lim = {'parking': 800, 'bus': 800, 'access': 60}[kind]
+        if pm.distance(shore_m) > lim: continue
+    pl = transform(to_ll, pm)
+    feats.append({'type': 'Feature', 'properties': {'k': kind, 'n': t.get('name', '')}, 'geometry': {'type': 'Point', 'coordinates': [round(pl.x, 6), round(pl.y, 6)]}})
+res['places'] = {'type': 'FeatureCollection', 'features': feats}
+from collections import Counter
+print('places', Counter(f['properties']['k'] for f in feats))
 # Tidal mud flats, drawn dotted under the beaches.
 mud = []
 for e in d['elements']:
