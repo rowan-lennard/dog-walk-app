@@ -155,6 +155,19 @@ for dist in (250, 550):
     g = transform(to_ll, MultiLineString([l.simplify(8) for l in keep]))
     res['depth'].append(json.loads(json.dumps(mapping(g)), parse_float=lambda s: round(float(s), 5)))
     print('depth', dist, len(keep), 'lines', round(sum(l.length for l in keep) / 1000, 1), 'km')
+# Hazard markers sit on the OSM mud flats in each area: the point of the mud
+# nearest the middle of the area's beach, so the marker is in view with the beach.
+res['hazards'] = {}
+if mud:
+    mud_m = transform(to_m, unary_union(mud))
+    for hid, s_, n_, beach in (('weston-mud', 51.325, 51.36, Z['main']), ('berrow-mud', 51.245, 51.30, Z['brean']), ('burnham-mud', 51.227, 51.2425, Z['b1'])):
+        part = mud_m.intersection(transform(to_m, box(-3.2, s_, -2.8, n_)))
+        if part.is_empty: print('no mud for', hid); continue
+        c = transform(to_m, beach).centroid
+        q = nearest_points(part.buffer(-450) if not part.buffer(-450).is_empty else part, c)[0]
+        ll = transform(to_ll, q)
+        res['hazards'][hid] = [round(ll.x, 5), round(ll.y, 5)]
+    print('hazards', res['hazards'])
 # Coastal band: a lighter strip of land about 500 m deep that fades into inland.
 # The sea is drawn over its seaward half.
 res['band'] = {}
