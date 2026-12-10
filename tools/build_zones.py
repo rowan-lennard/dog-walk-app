@@ -101,6 +101,22 @@ for chain, cuts in ((weston, ('grandpier', 'royalsands')), (south, ('maddocks', 
     for k in cuts:
         sg = C[k].intersection(cg)
         seams += [l for l in getattr(sg, 'geoms', [sg]) if l.geom_type == 'LineString']
+# Car parks on the sand (Weston's Clifton Sands, Royal Sands and Uphill beach car
+# parks) are cut out of the stretches: they're for cars, not dog walking. Brean is
+# left alone, as its whole beach is mapped as parking.
+sand_parks = []
+for e in d['elements']:
+    t = e.get('tags', {})
+    if e['type'] == 'way' and t.get('amenity') == 'parking' and e.get('geometry'):
+        try: pg = way_poly(e['id'])
+        except Exception: continue
+        if pg.geom_type == 'Polygon' and pg.area > 0: sand_parks.append(pg)
+sand_parks = unary_union(sand_parks)
+for k in ('north', 'main', 'uphill', 'b3', 'b1', 'b2', 'sandbay'):
+    before = transform(to_m, Z[k]).area
+    Z[k] = Z[k].difference(sand_parks)
+    cut = before - transform(to_m, Z[k]).area
+    if cut > 50: print('car parks cut from', k, round(cut), 'm2')
 res = {'zones': {}}
 for k, g in Z.items():
     gm = transform(to_m, g)

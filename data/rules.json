@@ -80,7 +80,8 @@
       "promenade": "weston",
       "notes": [
         "The summer ban covers the water as well as the sand. Assistance dogs are exempt.",
-        "Before 9am and after 7pm, dogs can use this stretch even in summer."
+        "Before 9am and after 7pm, dogs can use this stretch even in summer.",
+        "The car parks on the sand (Clifton Sands and Royal Sands) are left off the coloured area, as they’re for cars. Keep your dog close there."
       ],
       "sources": [
         "ns-beaches"
@@ -92,6 +93,9 @@
       "name": "Weston south beach",
       "span": "Royal Sands to Uphill",
       "default": "off",
+      "notes": [
+        "The car parks on the sand (Royal Sands and Uphill beach) are left off the coloured area, as they’re for cars. Keep your dog close there."
+      ],
       "sources": [
         "ns-beaches"
       ],
