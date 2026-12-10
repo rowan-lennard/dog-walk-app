@@ -146,7 +146,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
    <p class="small">Zoom in near the beach to see car parks (P), bus stops and ways onto the sand (steps, slipways and gates).</p>
    <p><i class="sw" data-v="unk"></i><b>Not confirmed.</b> We couldn’t find the council’s wording, so check the signs.</p>
    <p><svg class="hz" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--card)" stroke="var(--line)"/><path d="M12 5 19.5 18h-15Z" fill="var(--ink)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="1.5"/><path d="M12 9.5v4" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.1" fill="var(--card)"/></svg><b>Hazard.</b> Tap one to see the risk and where the warning comes from.</p>
-   <p class="small">Rules from the North Somerset Council and Somerset Council websites, checked 6 Dec 2026. Beach shapes and the map from OpenStreetMap, drawn with Protomaps; where one stretch ends and the next begins is approximate. The tide goes out a long way on this coast and the mud is dangerous, so stay on firm sand. Signs on the beach always win.</p>
+   <p class="small">Rules from the North Somerset Council and Somerset Council websites, checked <span id="checked">6 Dec 2026</span>. Beach shapes and the map from OpenStreetMap, drawn with Protomaps; where one stretch ends and the next begins is approximate. The tide goes out a long way on this coast and the mud is dangerous, so stay on firm sand. Signs on the beach always win.</p>
   </details>
  </div>
 </section>
@@ -155,35 +155,25 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 <script src="vendor/pmtiles.js"></script>
 <script src="vendor/basemaps.js"></script>
 <script>
-{
-const NA=['North Somerset Council','https://n-somerset.gov.uk/my-services/libraries-leisure-open-spaces/beaches-coast/animals-beach'];
-const ND=['North Somerset Council: dog control','https://www.n-somerset.gov.uk/my-services/community-safety-crime/public-space-protection-orders/dog-control'];
-const SC=['Somerset Council','https://somerset.gov.uk/beaches-ports-and-flooding/dogs-and-other-animals-on-beaches'];
-const SUMMER={v:'no',from:[5,1],to:[9,30]};
-const Z={
-sandbay:{name:'Sand Bay',span:'Sand Point to Kewstoke',v:'off',src:NA},
-marine:{name:'Weston Marine Lake',span:'Just north of Knightstone Island',v:'no',notes:['Covers the lake beach, the lower apron and the water. Assistance dogs are exempt.','You can still walk your dog over the causeway, which is a public right of way.'],src:ND},
-north:{name:'Weston north beach',span:'Knightstone to the Grand Pier',v:'off',prom:'weston',src:NA},
-main:{name:'Weston main beach',span:'Grand Pier to Royal Sands',v:'off',rules:[{v:'no',from:[5,1],to:[9,30],h:[9,19]}],prom:'weston',notes:['The summer ban covers the water as well as the sand. Assistance dogs are exempt.','Before 9am and after 7pm, dogs can use this stretch even in summer.'],src:NA},
-uphill:{name:'Weston south beach',span:'Royal Sands to Uphill',v:'off',src:NA},
-brean:{name:'Brean and Berrow',span:'Brean Down to Maddocks Slade',v:'off',notes:['Dogs must be under control or on a lead.'],warn:['Cars can drive and park on these beaches, so keep your dog close near the access points.'],src:SC},
-b3:{name:'Burnham beach area 3',span:'Maddocks Slade to the Pavilion',v:'off',rules:[SUMMER],prom:'burnham',notes:['The summer ban includes the esplanade steps.'],src:SC},
-b1:{name:'Burnham beach area 1',span:'The Pavilion to the Jetty',v:'no',prom:'burnham',notes:['Banned all year on the sand, the jetty and the esplanade steps.'],src:SC},
-b2:{name:'Burnham beach area 2',span:'The Jetty to the Yacht Club',v:'off',rules:[SUMMER],prom:'burnham',notes:['The summer ban includes the esplanade steps.'],src:SC}
-};
-const CHECKED='6 Dec 2026';
-/* promenades: ok=false means the rule isn't confirmed, so it's never drawn or worded as fact */
-const P={weston:{name:'Weston promenade',ok:true,span:'Knightstone to Uphill, along the seafront',txt:'Dogs must be on a lead on the promenade at all times.',src:[NA,ND]},
-burnham:{name:'Burnham Esplanade',ok:false,span:'The seafront path along the Esplanade',txt:'Not confirmed: the council says its dog order covers the Esplanade but doesn’t spell out a lead rule. Keep the lead on until you’ve checked the signs.',src:[SC]}};
-const srcLine=(ss,when=CHECKED)=>`<p class="small">Source: ${ss.map(x=>`<a href="${x[1]}">${x[0]}</a>`).join(' and ')}. Checked ${when}.</p>`;
-/* hazards: where each marker goes comes from the OSM mud flats (build_zones.py); what it says comes from the council */
-const NSW=['North Somerset Council: water safety','https://n-somerset.gov.uk/my-services/libraries-leisure-open-spaces/beaches-coast/water-safety'];
-const SBW=['Somerset Council: beach and water safety','https://www.somerset.gov.uk/beaches-ports-and-flooding/beach-and-water-safety/'];
-const H={'weston-mud':{name:'Sinking mud',span:'Weston Bay mud flats',txt:'The council warns of soft sand and sinking mud on this coast, and says the tide can come in very fast. Don’t walk out towards the sea when the tide is out, and keep your dog off the mud.',src:[NSW],checked:'10 Dec 2026'},
-'berrow-mud':{name:'Sinking mud',span:'Berrow and Brean mud flats',txt:'At low tide a vast expanse of mud is exposed. The council says it is dangerous to walk on and that you should never walk out to the water line at low tide. Keep your dog close as the tide goes out.',src:[SBW],checked:'10 Dec 2026'},
-'burnham-mud':{name:'Soft mud and strong currents',span:'Burnham-on-Sea, by the jetty',txt:'The council lists soft mud, strong currents and falls from the jetty as the risks at this beach.',src:[SBW],checked:'10 Dec 2026'}};
-const LBL={off:'Off lead OK',lead:'On lead',no:'No dogs'},LOW={off:'off lead OK',lead:'on lead',no:'no dogs'};
+/* the rules (what dogs can do where, with council source and checked date) live in data/rules.json */
+fetch('data/rules.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(RULES=>{
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SRC=k=>[RULES.sources[k].name,RULES.sources[k].url];
+const fmt=iso=>{const [y,m,d]=iso.split('-').map(Number);return d+' '+MON[m-1]+' '+y};
+const md=s=>s.split('-').map(Number);
+/* zones: v is the default; rules are the exceptions (from/to are [month,day], h is [start,end) hours) */
+const Z=Object.fromEntries(Object.entries(RULES.zones).map(([k,z])=>[k,{name:z.name,span:z.span,v:z.default,
+ rules:z.times&&z.times.map(t=>({v:t.dogs,from:md(t.from),to:md(t.to),...(t.hours?{h:t.hours}:{})})),
+ prom:z.promenade,notes:z.notes,warn:z.warnings,src:z.sources.map(SRC),checked:fmt(z.checked)}]));
+/* promenades: ok=false means the rule isn't confirmed, so it's never drawn or worded as fact */
+const P=Object.fromEntries(Object.entries(RULES.promenades).map(([k,p])=>[k,{name:p.name,span:p.span,ok:p.confirmed===true&&p.dogs==='lead',txt:p.text,src:p.sources.map(SRC),checked:fmt(p.checked)}]));
+const srcLine=(ss,when)=>`<p class="small">Source: ${ss.map(x=>`<a href="${x[1]}">${x[0]}</a>`).join(' and ')}. Checked ${when}.</p>`;
+/* hazards: where each marker goes comes from the OSM mud flats (build_zones.py); what it says comes from the council */
+const SBW=SRC('somerset-water-safety');
+const H=Object.fromEntries(Object.entries(RULES.hazards).map(([k,h])=>[k,{name:h.name,span:h.span,txt:h.text,src:h.sources.map(SRC),checked:fmt(h.checked)}]));
+/* the key's "checked" date is the oldest zone check, so it never claims more than is true */
+document.getElementById('checked').textContent=fmt(Object.values(RULES.zones).map(z=>z.checked).sort()[0]);
+const LBL={off:'Off lead OK',lead:'On lead',no:'No dogs'},LOW={off:'off lead OK',lead:'on lead',no:'no dogs'};
 const ids=Object.keys(Z);
 const pad=n=>String(n).padStart(2,'0');
 const hf=h=>h===0||h===24?'midnight':h===12?'noon':h<12?h+' am':(h-12)+' pm';
@@ -228,7 +218,7 @@ const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null,i=id
  ${z.notes?`<ul>${z.notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
  ${(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}
  ${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
- ${srcLine([z.src])}
+ ${srcLine(z.src,z.checked)}
  <div class="nav"><button data-step="-1" ${i?'':'disabled'} aria-label="Previous stretch, further north">‹ <span>${i?Z[ids[i-1]].name:'North'}</span></button><span class="small">${i+1} of ${ids.length}</span><button data-step="1" ${i<ids.length-1?'':'disabled'} aria-label="Next stretch, further south"><span>${i<ids.length-1?Z[ids[i+1]].name:'South'}</span> ›</button></div>`;
  $('close').addEventListener('click',()=>select(null))};
 
@@ -261,7 +251,7 @@ const showProm=k=>{const p=P[k];sel=null;paint();
  one.hidden=false;$('msg').hidden=true;
  one.innerHTML=`<div class="one-top"><div><h2>${p.name}</h2><p class="small" style="margin:4px 0 10px">${p.span}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  ${p.ok?'<span class="badge" data-v="lead">On lead</span> <span class="small">At all times</span>':'<span class="badge" data-v="unk">Not confirmed</span>'}
- <p>${p.txt}</p>${srcLine(p.src)}`;
+ <p>${p.txt}</p>${srcLine(p.src,p.checked)}`;
  $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 const select=(id,fly)=>{sel=id;
  one.hidden=!id;if(id){$('msg').hidden=true;showOne(id);if(snap===0)setSnap(1);body.scrollTop=0}
@@ -531,7 +521,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   render();
  }).catch(e=>{console.error(e);$('ans').textContent='Couldn’t load the beach shapes';$('ansSub').textContent='Check your connection and reload the page.'});
 }
-}
+}).catch(e=>{console.error(e);document.getElementById('ans').textContent='Couldn’t load the beach rules';document.getElementById('ansSub').textContent='Check your connection and reload the page.'});
 </script>
 </body>
 </html>
