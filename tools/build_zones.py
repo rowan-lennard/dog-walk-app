@@ -49,8 +49,9 @@ def cut_at(lat, near_lon):
     nx, ny = -ty, tx  # at right angles to the shore
     return LineString([(q.x - nx * 4000, q.y - ny * 4000), (q.x + nx * 4000, q.y + ny * 4000)])
 def north_of(line):
-    (x0_, y0_), (x1_, y1_) = line.coords
-    return Polygon([(x0_, y0_), (x1_, y1_), (x1_, y1_ + 30000), (x0_, y0_ + 30000)])
+    cs = list(line.coords)
+    if cs[0][0] > cs[-1][0]: cs = cs[::-1]
+    return Polygon(cs + [(cs[-1][0], cs[-1][1] + 30000), (cs[0][0], cs[0][1] + 30000)])
 def piece(chain, s_cut, n_cut, s_lat, n_lat):
     g = transform(to_m, band(chain, s_lat, n_lat))
     if s_cut is not None: g = g.intersection(north_of(s_cut))
@@ -70,12 +71,15 @@ c = gp.minimum_rotated_rectangle.centroid
 C['grandpier'] = LineString([(c.x - ux * 4000, c.y - uy * 4000), (c.x + ux * 4000, c.y + uy * 4000)])
 # Burnham's jetty is mapped as the emergency-access way that runs out along it
 # (way 893658630): break along that line.
-jt = E.get(('way', 893658630))
+jt = E.get(('way', 893658630)); jetty_ll = None
 if jt:
     a_ = transform(to_m, Point(jt['geometry'][0]['lon'], jt['geometry'][0]['lat']))
     b_ = transform(to_m, Point(jt['geometry'][-1]['lon'], jt['geometry'][-1]['lat']))
     ux, uy = b_.x - a_.x, b_.y - a_.y; n = (ux * ux + uy * uy) ** .5; ux, uy = ux / n, uy / n
-    C['jetty'] = LineString([(a_.x - ux * 4000, a_.y - uy * 4000), (b_.x + ux * 4000, b_.y + uy * 4000)])
+    jm = [tuple(transform(to_m, Point(p['lon'], p['lat'])).coords[0]) for p in jt['geometry']]
+    # follow the jetty's own bends, carried on straight past both ends
+    C['jetty'] = LineString([(a_.x - ux * 4000, a_.y - uy * 4000)] + jm + [(b_.x + ux * 4000, b_.y + uy * 4000)])
+    jetty_ll = [[round(p['lon'], 6), round(p['lat'], 6)] for p in jt['geometry']]
 else: print('jetty way missing, using a cut at right angles to the shore')
 # Burnham's runs: the mapped Berrow beach joined to the strip along the shore
 south = unary_union([berrow, bur])
@@ -270,6 +274,7 @@ fx0, fy0, fx1, fy1 = focus.bounds
 outer = box(fx0 - 60000, fy0 - 60000, fx1 + 60000, fy1 + 60000)
 mask = transform(to_ll, outer.difference(focus))
 res['mask'] = json.loads(json.dumps(mapping(mask)), parse_float=lambda s: round(float(s), 5))
+res['jetty'] = jetty_ll
 res['seams'] = json.loads(json.dumps(mapping(transform(to_ll, MultiLineString(seams)))), parse_float=lambda s: round(float(s), 6))
 json.dump(res, open(out, 'w'), separators=(',', ':'))
 print('bytes', len(json.dumps(res, separators=(',', ':'))))

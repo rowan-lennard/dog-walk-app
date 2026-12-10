@@ -439,9 +439,14 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    {id:'z-nofill',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-color':C.no,'fill-opacity':.18}},
    {id:'z-hatch',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-pattern':'stripes'}},
    {id:'z-line',type:'line',source:'zones',layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
+   /* the high-tide line goes over the beach areas, so it shows how much sand is left at high tide, but under the piers */
+   ...hwL,
    ...piers.map(l=>l.type==='fill'?{...l,paint:{'fill-color':C.pier}}:{...l,paint:{...l.paint,'line-color':C.pier}}),
    ...piers.filter(l=>l.type==='fill').map(l=>({...l,id:'pier-edge',type:'line',paint:{'line-color':C.edge,'line-width':1}})));
-  mid.push(...hwL); /* the high-tide line goes over the beach areas so it shows how much sand is left at high tide */
+  /* Burnham's jetty, drawn like the piers, over the break between areas 1 and 2 */
+  if(D.jetty){src.jetty={type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:D.jetty}}};
+   mid.push({id:'jetty-edge',type:'line',source:'jetty',minzoom:13,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.edge,'line-width':['interpolate',['exponential',2],['zoom'],13,2.5,18,16]}},
+    {id:'jetty',type:'line',source:'jetty',minzoom:13,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':C.pier,'line-width':['interpolate',['exponential',2],['zoom'],13,1.5,18,13]}})}
   /* 6. promenades: solid amber with a light edge when the lead rule is confirmed; a grey dashed line when it isn't.
      Weston's is a paved area in OSM: its outline reads as a line when zoomed out and it fills in when zoomed in. */
   if(D.proms){src.proms={type:'geojson',data:{type:'FeatureCollection',features:Object.entries(D.proms).filter(([k])=>P[k]).map(([k,g])=>({type:'Feature',properties:{id:k,ok:P[k].ok?1:0},geometry:g}))}};
