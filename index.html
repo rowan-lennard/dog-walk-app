@@ -20,9 +20,10 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 #map{position:fixed;inset:0;background:light-dark(#cfdfe2,#102027)}
 .maplibregl-map{font:inherit}
 .maplibregl-ctrl-attrib{font-size:10px}
-.maplibregl-ctrl-attrib-button{background-repeat:no-repeat;height:24px;list-style:none}.maplibregl-ctrl-attrib-button::-webkit-details-marker{display:none}
-.maplibregl-compact:not([open]) .maplibregl-ctrl-attrib-inner{display:none}
-.maplibregl-ctrl-attrib.maplibregl-compact:not([open]){width:24px;height:24px;min-height:0;padding:0;overflow:hidden;opacity:.8}
+/* attribution as small plain text in the map's bottom-left corner, just above the sheet: always visible, never mistaken for a map icon */
+.maplibregl-ctrl-bottom-left{bottom:var(--peek)}
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib{margin:0 0 3px 6px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--mute);line-height:16px}
+.maplibregl-ctrl-attrib a{color:inherit}
 .maplibregl-ctrl-top-right{top:calc(max(6px,env(safe-area-inset-top)) + 136px)}
 
 /* top controls */
@@ -106,6 +107,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
  .handle{display:none}.head{cursor:default;padding-top:18px}.big{font-size:32px}
  .topbar{left:414px;top:22px;right:auto;width:min(720px,calc(100vw - 440px))}
  .maplibregl-ctrl-top-right{top:auto}
+ .maplibregl-ctrl-bottom-left{bottom:0;left:414px}
 }
 </style>
 </head>
@@ -476,10 +478,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
    style:{version:8,glyphs:base+'fonts/{fontstack}/{range}.pbf',sprite:base+'sprites/'+(dark?'dark':'light'),sources:src,layers:L}});
   map.touchZoomRotate.disableRotation();
-  /* attribution: shown when the map opens, then folded into a small "i" button after 5 seconds or the first move (OSMF attribution guidelines) */
-  map.addControl(new maplibregl.AttributionControl({compact:true}),wide.matches?'bottom-right':'top-right');
-  const fold=()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open')}};
-  setTimeout(fold,5000);map.on('movestart',e=>{if(e.originalEvent)fold()});
+  /* attribution: small plain text in the bottom-left corner, always shown (OSMF attribution guidelines), styled to read as text, not a button */
+  map.addControl(new maplibregl.AttributionControl({compact:false}),'bottom-left');
   if(wide.matches)map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
   map.on('styleimagemissing',e=>{if(!map.hasImage(e.id))map.addImage(e.id,{width:1,height:1,data:new Uint8Array(4)})});
   for(const [k,img] of Object.entries(icons()))map.addImage(k,img,{pixelRatio:2});
