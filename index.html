@@ -20,9 +20,21 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 #map{position:fixed;inset:0;background:light-dark(#cfdfe2,#102027)}
 .maplibregl-map{font:inherit}
 .maplibregl-ctrl-attrib{font-size:10px}
-.maplibregl-ctrl-attrib-button{background-repeat:no-repeat;height:24px;list-style:none}.maplibregl-ctrl-attrib-button::-webkit-details-marker{display:none}
+/* attribution, as komoot does it: credits show when the map opens, then fold into a faint outlined "i" in the
+   bottom-left corner, just above the sheet; tapping it opens the credits again */
+.maplibregl-ctrl-bottom-left{bottom:var(--peek)}
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib{margin:0 0 4px 8px;border-radius:12px;background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--mute);line-height:16px;box-shadow:none}
+.maplibregl-ctrl-attrib-button{list-style:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356605d' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Ccircle cx='12' cy='7.6' r='.4' fill='%2356605d'/%3E%3C/svg%3E") center/22px no-repeat!important;height:24px!important;min-height:0!important;width:24px!important;display:block;background-color:transparent!important}
+@media (prefers-color-scheme:dark){.maplibregl-ctrl-attrib-button{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8b2ad' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Ccircle cx='12' cy='7.6' r='.4' fill='%23a8b2ad'/%3E%3C/svg%3E")!important}}
+.maplibregl-ctrl-attrib-button::-webkit-details-marker{display:none}
+.maplibregl-ctrl-attrib-button::marker{content:""}
+.maplibregl-ctrl-attrib.maplibregl-compact::after,.maplibregl-ctrl-attrib-button::after{display:none!important}
+.maplibregl-ctrl-attrib-button:focus:not(:focus-visible){outline:none}
 .maplibregl-compact:not([open]) .maplibregl-ctrl-attrib-inner{display:none}
-.maplibregl-ctrl-attrib.maplibregl-compact:not([open]){width:24px;height:24px;min-height:0;padding:0;overflow:hidden;opacity:.8}
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact:not([open]){width:24px;height:24px;min-height:0;padding:0;background:none;overflow:hidden}
+.maplibregl-ctrl-bottom-left .maplibregl-compact .maplibregl-ctrl-attrib-button{position:absolute;left:0;right:auto;top:0;bottom:auto;margin:0}
+.maplibregl-ctrl-bottom-left .maplibregl-compact[open]{padding:3px 8px 3px 30px;min-height:24px}
+.maplibregl-ctrl-attrib a{color:inherit}
 .maplibregl-ctrl-top-right{top:calc(max(6px,env(safe-area-inset-top)) + 136px)}
 
 /* top controls */
@@ -106,6 +118,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
  .handle{display:none}.head{cursor:default;padding-top:18px}.big{font-size:32px}
  .topbar{left:414px;top:22px;right:auto;width:min(720px,calc(100vw - 440px))}
  .maplibregl-ctrl-top-right{top:auto}
+ .maplibregl-ctrl-bottom-left{bottom:0;left:414px}
 }
 </style>
 </head>
@@ -164,8 +177,8 @@ const Z={
 sandbay:{name:'Sand Bay',span:'Sand Point to Kewstoke',v:'off',src:NA},
 marine:{name:'Weston Marine Lake',span:'Just north of Knightstone Island',v:'no',notes:['Covers the lake beach, the lower apron and the water. Assistance dogs are exempt.','You can still walk your dog over the causeway, which is a public right of way.'],src:ND},
 north:{name:'Weston north beach',span:'Knightstone to the Grand Pier',v:'off',prom:'weston',src:NA},
-main:{name:'Weston main beach',span:'Grand Pier to Royal Sands',v:'off',rules:[{v:'no',from:[5,1],to:[9,30],h:[9,19]}],prom:'weston',notes:['The summer ban covers the water as well as the sand. Assistance dogs are exempt.','Before 9am and after 7pm, dogs can use this stretch even in summer.'],src:NA},
-uphill:{name:'Weston south beach',span:'Royal Sands to Uphill',v:'off',src:NA},
+main:{name:'Weston main beach',span:'Grand Pier to Royal Sands',v:'off',rules:[{v:'no',from:[5,1],to:[9,30],h:[9,19]}],prom:'weston',notes:['The summer ban covers the water as well as the sand. Assistance dogs are exempt.','Before 9am and after 7pm, dogs can use this stretch even in summer.','The car parks on the sand (Clifton Sands and Royal Sands) are left off the coloured area, as they’re for cars. Keep your dog close there.'],src:NA},
+uphill:{name:'Weston south beach',span:'Royal Sands to Uphill',v:'off',notes:['The car parks on the sand (Royal Sands and Uphill beach) are left off the coloured area, as they’re for cars. Keep your dog close there.'],src:NA},
 brean:{name:'Brean and Berrow',span:'Brean Down to Maddocks Slade',v:'off',notes:['Dogs must be under control or on a lead.'],warn:['Cars can drive and park on these beaches, so keep your dog close near the access points.'],src:SC},
 b3:{name:'Burnham beach area 3',span:'Maddocks Slade to the Pavilion',v:'off',rules:[SUMMER],prom:'burnham',notes:['The summer ban includes the esplanade steps.'],src:SC},
 b1:{name:'Burnham beach area 1',span:'The Pavilion to the Jetty',v:'no',prom:'burnham',notes:['Banned all year on the sand, the jetty and the esplanade steps.'],src:SC},
@@ -377,7 +390,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
  /* "Seaside" style (map-style/seaside-style-spec.md): quiet inland, bright coastal band, sand and rule colours on top */
  const C=dark?{sea:'#102027',land:'#181d1b',band:'#232a27',mud:'#2e2c22',dots:'#4a4533',sand:'#4b4128',coast:'#4d7480',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#86aeb8',depth:'#86aeb8',
-   off:'#2bbf9e',lead:'#f2b33d',no:'#ff6655',major:'#3b4340',majorCase:'#2c3330',minor:'#2a312e',minorCase:'#1f2523',path:'#3a362c',green:'#1c2420',wood:'#1d2621',bld:'#262d2a'}
+   off:'#2bbf9e',lead:'#f2b33d',no:'#ff6655',major:'#5b6661',majorCase:'#1b201e',minor:'#47514c',minorCase:'#1b201e',path:'#5a5444',green:'#18221c',wood:'#18221c',bld:'#2c3431'}
   :{sea:'#cfdfe2',land:'#f1eee6',band:'#fdfaf2',mud:'#ece3cf',dots:'#d6c7a4',sand:'#f5d996',coast:'#5f8590',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#3f6a76',depth:'#28404d',
    off:'#0e8a73',lead:'#e3a008',no:'#d7392b',major:'#d6d2c8',majorCase:'#c9c4b8',minor:'#fbf9f3',minorCase:'#e3ddcf',path:'#d9cfba',green:'#e6eadb',wood:'#dfe6d3',bld:'#e6e1d6'};
  const flavor={...basemaps.namedFlavor(dark?'dark':'light'),
@@ -397,7 +410,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const add=(after,...ls)=>L.splice(at(after)+1,0,...ls);
   /* 1. coastal band and mud flats over the inland land */
   const under=[];
-  if(D.band){src.bandFar={type:'geojson',data:D.band.far};src.bandNear={type:'geojson',data:D.band.near};
+  /* the lighter coastal band only works on the light map; on the dark map it read as odd pale patches */
+  if(D.band&&!dark){src.bandFar={type:'geojson',data:D.band.far};src.bandNear={type:'geojson',data:D.band.near};
    under.push({id:'band-far',type:'fill',source:'bandFar',paint:{'fill-color':C.band,'fill-opacity':.5}},{id:'band-near',type:'fill',source:'bandNear',paint:{'fill-color':C.band}})}
   add('earth',...under);
   /* mud flats sit over the sea (OSM's sea reaches the high-water line), then the coastline hairline
@@ -475,8 +489,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
    style:{version:8,glyphs:base+'fonts/{fontstack}/{range}.pbf',sprite:base+'sprites/'+(dark?'dark':'light'),sources:src,layers:L}});
   map.touchZoomRotate.disableRotation();
-  /* attribution: shown when the map opens, then folded into a small "i" button after 5 seconds or the first move (OSMF attribution guidelines) */
-  map.addControl(new maplibregl.AttributionControl({compact:true}),wide.matches?'bottom-right':'top-right');
+  /* attribution: shown when the map opens, then folded into the faint "i" after 5 seconds or the first move (OSMF attribution guidelines) */
+  map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');
   const fold=()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open')}};
   setTimeout(fold,5000);map.on('movestart',e=>{if(e.originalEvent)fold()});
   if(wide.matches)map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
