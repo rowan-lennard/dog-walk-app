@@ -5,37 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dog beach map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,700,100,1;1,9..144,600,100,1&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#0f1719);--ink:light-dark(#16201f,#e9eee9);--mute:light-dark(#5b6664,#9fb0ab);--line:light-dark(#dcd8cc,#2a3735);--card:light-dark(#fff,#162224);--off:#0e8a73;--lead:#e3a008;--no:#d7392b;--no2:#b02a1f;--peek:112px}
+:root{color-scheme:light dark;--bg:light-dark(#f1eee6,#181d1b);--ink:light-dark(#1d2623,#eef1ec);--mute:light-dark(#56605d,#a8b2ad);--line:light-dark(#e4dccb,#343c39);--card:light-dark(#fffdf7,#1c2321);--off:light-dark(#0e8a73,#2bbf9e);--lead:light-dark(#e3a008,#f2b33d);--no:light-dark(#d7392b,#ff6655);--on-off:light-dark(#fff,#0b1a16);--stripes:repeating-linear-gradient(45deg,var(--no) 0 3px,color-mix(in srgb,var(--no) 18%,transparent) 3px 7px);--peek:118px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
-h2,.big{font-family:Archivo,"Arial Narrow",sans-serif;font-weight:800;font-stretch:75%;line-height:1.05;margin:0}
+h2,.big{font-family:Fraunces,Georgia,serif;font-weight:700;font-variation-settings:"SOFT" 100,"WONK" 1;line-height:1.1;margin:0}
 button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--off);outline-offset:2px}a{color:inherit}
 .small{font-size:13px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-#map{position:fixed;inset:0;background:#aad3df}
-.leaflet-container{font:inherit}
-.z{stroke:var(--off);fill:var(--off);fill-opacity:.5;stroke-width:3px;stroke-linejoin:round;transition:fill .3s,stroke .3s}
-.z.v-lead{stroke:var(--lead);fill:var(--lead)}
-.z.v-no{stroke:var(--no);fill:url(#hatch);fill-opacity:.85}
-.z.sel{stroke:#16201f;stroke-width:4px;fill-opacity:.7}
-.leaflet-control-attribution{font-size:10px}
+#map{position:fixed;inset:0;background:light-dark(#cfdfe2,#102027)}
+.maplibregl-map{font:inherit}
+.maplibregl-ctrl-attrib{font-size:10px}
+.maplibregl-ctrl-top-right{top:calc(max(6px,env(safe-area-inset-top)) + 136px)}
 
 /* top controls */
 .topbar{position:fixed;z-index:1000;top:calc(max(6px,env(safe-area-inset-top)) + 16px);left:10px;right:10px;display:grid;gap:8px;pointer-events:none}
 .topbar>*{pointer-events:auto}
+.row1{display:flex;gap:8px}
+.when{flex:1;height:48px;border:0;border-radius:24px;padding:0 16px;background:var(--card);box-shadow:0 1px 6px rgb(0 0 0/.2);cursor:pointer;font-size:16px;text-align:left;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+.when b{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;color:var(--off)}
+.when span{overflow:hidden;text-overflow:ellipsis}
+.when::after{content:"";flex:none;margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-2px)}
+.when[aria-expanded=true]::after{transform:rotate(-135deg)}
+.loc{flex:none;width:48px;height:48px;border:0;border-radius:24px;background:var(--card);box-shadow:0 1px 6px rgb(0 0 0/.2);cursor:pointer;display:grid;place-items:center}
+.loc svg{width:22px;height:22px}
+.ctl[hidden]{display:none}
 .ctl{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;background:var(--card);border-radius:14px;padding:6px;box-shadow:0 2px 10px rgb(0 0 0/.18)}
 .ctl>*{flex:none}
 .ctl input[type=date]{height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
 .hr{display:flex;align-items:center;gap:6px;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px}
 .hr input{width:110px;accent-color:var(--off)}.hr output{font-weight:700;min-width:4.4em;white-space:nowrap}
 .chip{height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;white-space:nowrap}
-.jump{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-.jump button{height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--card);box-shadow:0 1px 6px rgb(0 0 0/.2);cursor:pointer;font-size:14px}
+.find{display:flex;gap:8px}
+.find input{flex:1;height:48px;border:0;border-radius:24px;padding:0 14px 0 40px;font-size:16px;background:var(--card) no-repeat 14px 50%/18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356605d' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E");box-shadow:0 1px 6px rgb(0 0 0/.2)}
+.find input::-webkit-search-cancel-button{display:none}
+.res{list-style:none;margin:0;padding:6px;background:var(--card);border-radius:14px;box-shadow:0 4px 18px rgb(0 0 0/.22);max-height:min(420px,calc(100dvh - 160px - var(--peek)));overflow:auto}
+.res li>b{display:block;padding:8px 8px 2px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.res button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 8px;border-radius:10px}
+.res button:hover,.res button:focus-visible,.res button.hi{background:var(--bg)}
+.res i{width:10px;height:26px;border-radius:5px;background:var(--line)}
+.res span{font-size:13px;color:var(--mute)}
+.res[hidden]{display:none}
 
 /* bottom sheet */
 .sheet{position:fixed;z-index:1001;left:0;right:0;bottom:0;height:92dvh;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgb(0 0 0/.2);display:flex;flex-direction:column;transform:translateY(calc(92dvh - var(--peek)));transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
@@ -43,8 +57,8 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 .head{flex:none;padding:0 16px 10px;cursor:grab;touch-action:none;user-select:none}
 .handle{display:block;width:100%;height:24px;border:0;background:none;cursor:pointer;position:relative}
 .handle::before{content:"";position:absolute;left:50%;top:9px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--line)}
-.hl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.big{font-size:30px;color:var(--off)}
-.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px}.bar i{display:block;transition:width .4s}
+.hl{margin:0}.big{display:block;font-size:27px}.hl span{display:block;margin-top:4px;font-size:15px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.hl span b{color:var(--ink)}
+.big[data-v=off]{color:var(--off)}.big[data-v=lead]{color:light-dark(#9a6b00,var(--lead))}.big[data-v=no]{color:var(--no)}
 .body{flex:0 1 auto;overflow:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
 details{border-top:1px solid var(--line)}
 summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:52px;font-weight:700;font-size:17px}
@@ -59,26 +73,33 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 .zl b{display:block}.zl span{font-size:13px;color:var(--mute)}
 .st{font-size:13px;font-weight:700;white-space:nowrap;font-style:normal}
 [data-v=lead]>i,.sw[data-v=lead]{background:var(--lead)}
-[data-v=no]>i,.sw[data-v=no]{background:repeating-linear-gradient(135deg,var(--no) 0 5px,var(--no2) 5px 8px)}
+[data-v=no]>i,.sw[data-v=no]{background:var(--stripes)}
 .sw{display:inline-block;width:22px;height:14px;border-radius:3px;background:var(--off);vertical-align:-2px;margin-right:8px}
 #next{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:10px}#next li{display:grid}#next b{white-space:nowrap}
 .one{padding:4px 0 14px}
 .one-top{display:flex;justify-content:space-between;align-items:start;gap:10px}
 .x{all:unset;cursor:pointer;width:36px;height:36px;border-radius:18px;display:grid;place-items:center;background:var(--bg);font-size:20px;flex:none}
 .one h2{font-size:26px}.one p{margin:10px 0}.one ul{margin:10px 0;padding-left:18px}
-.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-weight:700;color:#fff;background:var(--off)}
-.badge[data-v=lead]{background:var(--lead);color:#1d1600}.badge[data-v=no]{background:var(--no)}
+.badge{display:inline-block;padding:3px 10px;border-radius:6px;font-weight:700;color:var(--on-off);background:var(--off)}
+.badge[data-v=lead]{background:var(--lead);color:#1d1600}.badge[data-v=no]{background:var(--no);color:light-dark(#fff,#1a0805)}
 .yr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:12px 0 4px}
-.yr i{height:26px;border-radius:3px;font-style:normal;font-size:11px;display:grid;place-items:center;color:#fff;background:var(--off)}
-.yr i[data-v=lead]{background:var(--lead);color:#1d1600}.yr i[data-v=no]{background:repeating-linear-gradient(135deg,var(--no) 0 5px,var(--no2) 5px 8px)}
+.yr i{height:26px;border-radius:3px;font-style:normal;font-size:11px;display:grid;place-items:center;color:var(--on-off);background:var(--off)}
+.yr i[data-v=lead]{background:var(--lead);color:#1d1600}.yr i[data-v=no]{background:var(--stripes);color:var(--ink);font-weight:700;text-shadow:0 0 3px var(--card),0 0 3px var(--card)}
 .yr i.cur{outline:2px solid var(--ink);outline-offset:1px}
 .warn{border-left:4px solid var(--lead);padding-left:10px}
+.msg{margin:2px 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg)}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.nav button{all:unset;cursor:pointer;min-height:44px;padding:0 6px;font-weight:700;display:flex;align-items:center;gap:4px;max-width:44%}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.one{touch-action:pan-y}
 .key p{margin:6px 0}
 
 @media(min-width:900px){
  .sheet{top:12px;bottom:12px;left:12px;right:auto;width:390px;height:auto;border-radius:16px;transform:none!important}
- .handle{display:none}.head{cursor:default;padding-top:18px}.big{font-size:40px}
- .topbar{left:414px;top:22px}
+ .handle{display:none}.head{cursor:default;padding-top:18px}.big{font-size:32px}
+ .topbar{left:414px;top:22px;right:auto;width:min(720px,calc(100vw - 440px))}
+ .maplibregl-ctrl-top-right{top:auto}
 }
 </style>
 </head>
@@ -86,34 +107,44 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 <div id="map"></div>
 
 <div class="topbar">
- <div class="ctl">
+ <div class="row1">
+  <button class="when" id="when" aria-expanded="false" aria-controls="ctl"><span><b>Walkies</b> · <span id="whenTxt"></span></span></button>
+  <button class="loc" id="near" aria-label="Beaches near me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+ </div>
+ <div class="ctl" id="ctl" hidden>
   <input type="date" id="day" aria-label="Day">
   <span class="hr"><input type="range" id="hour" min="0" max="23" step="1" aria-label="Time of day"><output id="hourOut"></output></span>
   <button class="chip" data-p="now">Now</button><button class="chip" data-p="aft">Summer afternoon</button><button class="chip" data-p="eve">Summer evening</button>
  </div>
- <div class="jump" id="jump"><button data-j="all">All</button><button data-j="weston">Weston</button><button data-j="brean">Brean</button><button data-j="burnham">Burnham</button></div>
+ <div class="find">
+  <input type="search" id="q" placeholder="Find a beach" aria-label="Find a beach" autocomplete="off" aria-controls="res" aria-expanded="false">
+ </div>
+ <ul class="res" id="res" hidden></ul>
 </div>
 
 <section class="sheet" id="sheet" aria-label="Beach rules">
  <div class="head" id="head">
   <button class="handle" id="handle" aria-label="Show more"></button>
-  <div class="hl" aria-live="polite"><span class="big" id="kmOff">–</span><span id="kmText"></span></div>
-  <div class="bar" id="kmBar"><i style="background:var(--off)"></i><i style="background:var(--lead)"></i><i style="background:var(--no)"></i></div>
+  <p class="hl" aria-live="polite"><b class="big" id="ans">Loading the beaches…</b><span id="ansSub"></span></p>
  </div>
  <div class="body" id="body">
+  <p id="msg" class="msg" role="status" hidden></p>
   <div id="one" class="one" hidden></div>
-  <details id="dStretch"><summary>Stretches <span class="small" id="cnt"></span></summary><p class="small" id="none" hidden>No stretches in this part of the map. Try the town buttons at the top.</p><ul class="zl" id="zl"></ul></details>
+  <details id="dStretch"><summary>Stretches <span class="small" id="cnt"></span></summary><p class="small" id="none" hidden>No stretches in this part of the map. Search for a beach or tap the locate button.</p><ul class="zl" id="zl"></ul></details>
   <details><summary>Coming up</summary><p class="small" style="margin:0 0 10px">The next rule changes after the time you picked. In a finished app, these would be alerts for your saved beaches.</p><ol id="next"></ol></details>
   <details class="key"><summary>Key and sources</summary>
    <p><i class="sw"></i><b>Off lead OK.</b> No lead rule, but your dog must be under control.</p>
    <p><i class="sw" data-v="lead"></i><b>On lead.</b></p>
    <p><i class="sw" data-v="no"></i><b>No dogs.</b> Assistance dogs are exempt.</p>
-   <p class="small">Rules from the North Somerset Council and Somerset Council websites, checked 6 Dec 2026. Beach shapes from OpenStreetMap; where one stretch ends and the next begins is approximate. The tide goes out a long way on this coast and the mud is dangerous, so stay on firm sand. Signs on the beach always win.</p>
+   <p class="small">Hazard markers, such as sinking mud, will appear here once each one has a checked source.</p>
+   <p class="small">Rules from the North Somerset Council and Somerset Council websites, checked 6 Dec 2026. Beach shapes and the map from OpenStreetMap, drawn with Protomaps; where one stretch ends and the next begins is approximate. The tide goes out a long way on this coast and the mud is dangerous, so stay on firm sand. Signs on the beach always win.</p>
   </details>
  </div>
 </section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script src="vendor/basemaps.js"></script>
 <script>
 {
 const NA=['North Somerset Council','https://n-somerset.gov.uk/my-services/libraries-leisure-open-spaces/beaches-coast/animals-beach'];
@@ -137,7 +168,7 @@ const LBL={off:'Off lead OK',lead:'On lead',no:'No dogs'},LOW={off:'off lead OK'
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const ids=Object.keys(Z);
 const pad=n=>String(n).padStart(2,'0');
-const hf=h=>h===0||h===24?'midnight':h===12?'noon':h<12?h+'am':(h-12)+'pm';
+const hf=h=>h===0||h===24?'midnight':h===12?'noon':h<12?h+' am':(h-12)+' pm';
 const dm=a=>a[1]+' '+MON[a[0]-1];
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hit=(r,d)=>{const md=(d.getMonth()+1)*100+d.getDate(),f=r.from[0]*100+r.from[1],t=r.to[0]*100+r.to[1];
@@ -148,7 +179,8 @@ const desc=z=>{if(!z.rules)return LBL[z.v]+' all year, at any time.';
 const $=id=>document.getElementById(id);
 const day=$('day'),hour=$('hour'),sheet=$('sheet'),body=$('body'),one=$('one');
 const pick=()=>{const [y,m,d]=(day.value||ymd(new Date())).split('-').map(Number);return new Date(y,m-1,d,+hour.value)};
-let sel=null,map=null;const lay={};
+let sel=null,map=null;const G={},BB={};
+const peek=()=>parseInt(getComputedStyle(document.documentElement).getPropertyValue('--peek'));
 
 /* ---- sheet: peek / half / full, drag or tap ---- */
 const wide=matchMedia('(min-width:900px)');
@@ -170,7 +202,7 @@ addEventListener('resize',()=>setSnap(snap));wide.addEventListener('change',()=>
 $('zl').innerHTML=ids.map(id=>`<li><button data-z="${id}"><i></i><span><b>${Z[id].name}</b><span class="km" data-k="${id}">${Z[id].span}</span></span><em class="st" data-s="${id}"></em></button></li>`).join('');
 $('cnt').textContent=ids.length;
 
-const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null;
+const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null,i=ids.indexOf(id);
  one.innerHTML=`<div class="one-top"><div><h2>${z.name}</h2><p class="small" style="margin:4px 0 10px">${z.span}${z.km?` · about ${z.km} km`:''}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  <span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hf(d.getHours())}</span>
  <p>${desc(z)}</p><div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
@@ -178,22 +210,54 @@ const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null;
  ${z.notes?`<ul>${z.notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
  ${(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}
  ${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
- <p class="small">Source: <a href="${z.src[1]}">${z.src[0]}</a></p>`;
+ <p class="small">Source: <a href="${z.src[1]}">${z.src[0]}</a></p>
+ <div class="nav"><button data-step="-1" ${i?'':'disabled'} aria-label="Previous stretch, further north">‹ <span>${i?Z[ids[i-1]].name:'North'}</span></button><span class="small">${i+1} of ${ids.length}</span><button data-step="1" ${i<ids.length-1?'':'disabled'} aria-label="Next stretch, further south"><span>${i<ids.length-1?Z[ids[i+1]].name:'South'}</span> ›</button></div>`;
  $('close').addEventListener('click',()=>select(null))};
 
+/* map padding so a fitted area sits clear of the top bar and the sheet */
+const padFor=half=>wide.matches?{top:40,left:430,right:40,bottom:40}:{top:150,left:24,right:24,bottom:half?Math.round(innerHeight*.5)+20:peek()+20};
+const fit=(b,half,maxZoom=16)=>{if(map&&b)map.fitBounds(b,{padding:padFor(half),maxZoom,duration:600})};
+const union=k=>k.filter(id=>BB[id]).reduce((a,id)=>{const b=BB[id];return a?[[Math.min(a[0][0],b[0][0]),Math.min(a[0][1],b[0][1])],[Math.max(a[1][0],b[1][0]),Math.max(a[1][1],b[1][1])]]:b},null);
 const select=(id,fly)=>{sel=id;
- for(const k of ids)if(lay[k])lay[k].eachLayer(l=>l.getElement()?.classList.toggle('sel',k===id));
- one.hidden=!id;if(id){showOne(id);if(snap===0)setSnap(1);body.scrollTop=0}
- if(id&&fly&&map&&lay[id])map.flyToBounds(lay[id].getBounds(),{padding:[60,60],paddingBottomRight:[0,wide.matches?0:innerHeight*.5],maxZoom:16,duration:.6})};
+ one.hidden=!id;if(id){$('msg').hidden=true;showOne(id);if(snap===0)setSnap(1);body.scrollTop=0}
+ paint();if(id&&fly)fit(BB[id],true,15)};
+const step=k=>{const i=ids.indexOf(sel)+k;if(sel&&i>=0&&i<ids.length)select(ids[i],true)};
+one.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!b.disabled)step(+b.dataset.step)});
+/* swipe the stretch card left or right to move along the coast */
+{let x0=null,y0=0;one.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
+ one.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1)})}
+/* draw the stretches with their status at the picked time */
+const paint=()=>{if(!map||!map.getSource('zones'))return;const d=pick();
+ map.getSource('zones').setData({type:'FeatureCollection',features:ids.filter(id=>G[id]).map(id=>({type:'Feature',properties:{id,v:st(Z[id],d),s:id===sel?1:0},geometry:G[id]}))})};
+
+/* the headline: a plain answer for the beaches in view, then the exceptions */
+const VIS=new Set(ids);
+const nextChange=(z,d)=>{const v=st(z,d);for(let i=1;i<=24*370;i++){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours()+i);if(st(z,t)!==v)return t}return null};
+const until=(t,d)=>{if(!t)return'';const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate()),days=Math.round((b-a)/864e5);
+ return ' until '+(days===0?hf(t.getHours()):days===1?'tomorrow, '+hf(t.getHours()):t.getDate()+' '+MON[t.getMonth()])};
+const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const HEAD={off:'off lead',lead:'on lead',no:'no dogs'};
+const answer=()=>{const d=pick(),list=ids.filter(id=>VIS.has(id)),big=$('ans'),sub=$('ansSub');
+ if(!list.length){big.dataset.v='';big.textContent='No beaches in this bit of map';sub.textContent='Search for one, or tap the locate button to find the nearest.';return}
+ const by={off:[],lead:[],no:[]};for(const id of list)by[st(Z[id],d)].push(id);
+ const main=['off','no','lead'].reduce((a,k)=>by[k].length>by[a].length?k:a,'off');big.dataset.v=main;
+ const many=list.length>1;
+ if(by[main].length===list.length){
+  big.textContent=main==='off'?(many?'Off lead all along here':'Off lead here'):main==='lead'?'On lead here':(many?'No dogs on these beaches':'No dogs here');
+  const t=list.map(id=>nextChange(Z[id],d)).filter(Boolean).sort((a,b)=>a-b)[0];
+  sub.innerHTML=t?`Until ${until(t,d).replace(' until ','')}, when the rules change. Tap a beach for details.`:'All year round. Tap a beach for details.';return}
+ big.textContent='Mostly '+HEAD[main]+' here';
+ /* "Except no dogs at Weston Marine Lake and Weston main beach (until 7 pm)." */
+ sub.innerHTML='Except '+['no','lead','off'].filter(k=>k!==main&&by[k].length).map(k=>{const ns=by[k];
+  return `<b>${HEAD[k]}</b> at `+(ns.length>3?ns.length+' stretches':andList(ns.map(id=>{const t=nextChange(Z[id],d);return Z[id].name+(t?` (${until(t,d).slice(1)})`:'')})))}).join(', and ')+'.'};
 
 const render=()=>{const d=pick();$('hourOut').textContent=hf(+hour.value);
- const km={off:0,lead:0,no:0};let tot=0;
- for(const id of ids){const z=Z[id],v=st(z,d);if(z.km){km[v]+=z.km;tot+=z.km}
-  document.querySelector(`.zl [data-z="${id}"]`).dataset.v=v;document.querySelector(`[data-s="${id}"]`).textContent=LBL[v];
-  if(lay[id])lay[id].eachLayer(l=>{const el=l.getElement();if(el){el.classList.remove('v-off','v-lead','v-no');el.classList.add('v-'+v)}})}
- const f=n=>(Math.round(n*10)/10).toFixed(1);
- if(tot){$('kmOff').textContent=f(km.off)+' km';$('kmText').textContent=`of ${f(tot)} km of beach open off lead`+(km.no?` · ${f(km.no)} km closed`:'');
-  const bars=document.querySelectorAll('#kmBar i');['off','lead','no'].forEach((k,i)=>bars[i].style.width=(km[k]/tot*100)+'%')}
+ for(const id of ids){const z=Z[id],v=st(z,d);
+  document.querySelector(`.zl [data-z="${id}"]`).dataset.v=v;document.querySelector(`[data-s="${id}"]`).textContent=LBL[v]}
+ paint();
+ $('whenTxt').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+', '+hf(d.getHours());
+ answer();
  const out=[];let prev=ids.map(id=>st(Z[id],d));
  for(let i=1;i<=24*370&&out.length<3;i++){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours()+i),v=ids.map(id=>st(Z[id],t));
   const ch=ids.filter((id,j)=>v[j]!==prev[j]).map(id=>`${Z[id].name}: ${LOW[v[ids.indexOf(id)]]}`);
@@ -207,32 +271,130 @@ const preset=p=>{const n=new Date();if(p==='now'){day.value=ymd(n);hour.value=n.
  else{let y=n.getFullYear();if(n>new Date(y,7,15,23))y++;day.value=y+'-08-15';hour.value=p==='aft'?14:20}render()};
 document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>preset(c.dataset.p)));
 day.addEventListener('change',render);day.addEventListener('input',render);hour.addEventListener('input',render);
+$('when').addEventListener('click',()=>{const c=$('ctl'),o=c.hidden;c.hidden=!o;$('when').setAttribute('aria-expanded',o)});
 preset('now');setSnap(0);
 
-if(window.L){
- const pad0=()=>wide.matches?{paddingTopLeft:[414,110],paddingBottomRight:[20,20]}:{paddingTopLeft:[16,120],paddingBottomRight:[16,parseInt(getComputedStyle(document.documentElement).getPropertyValue('--peek'))+16]};
- map=L.map('map',{zoomSnap:.25,zoomControl:false,attributionControl:false}).fitBounds([[51.226,-3.02],[51.385,-2.955]],pad0());
- L.control.attribution({prefix:false,position:'topright'}).addTo(map);
- if(wide.matches)L.control.zoom({position:'bottomright'}).addTo(map);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
- const svg=L.svg().addTo(map);
- const defs=`<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#d7392b" fill-opacity=".45"/><rect width="3" height="8" fill="#b02a1f" fill-opacity=".9"/></pattern></defs>`;
- fetch('data/zones.json').then(r=>r.json()).then(G=>{
-  svg._container.insertAdjacentHTML('afterbegin',defs);
-  for(const id of ids){const g=G.zones[id];if(!g)continue;Z[id].km=g.km;
-   lay[id]=L.geoJSON(g.geom,{renderer:svg,className:'z'}).addTo(map);
-   lay[id].on('click',e=>{L.DomEvent.stopPropagation(e);select(id)});
+/* ---- find a beach ---- */
+const TOWNS=[{k:'all',name:'All beaches',span:'Sand Bay to Burnham-on-Sea',ids},
+ {k:'weston',name:'Weston-super-Mare',span:'Sand Bay to Uphill',ids:['sandbay','marine','north','main','uphill']},
+ {k:'brean',name:'Brean and Berrow',span:'Brean Down to Maddocks Slade',ids:['brean']},
+ {k:'burnham',name:'Burnham-on-Sea',span:'Maddocks Slade to the Yacht Club',ids:['b3','b1','b2']}];
+const q=$('q'),res=$('res');let hits=[],hi=-1;
+const norm=t=>t.toLowerCase().replace(/[^a-z0-9 ]/g,'');
+const showRes=open=>{res.hidden=!open;q.setAttribute('aria-expanded',open)};
+const listRes=()=>{const t=norm(q.value.trim()),d=pick(),m=x=>!t||norm(x.name+' '+x.span).includes(t);
+ const rank=x=>!t||norm(x.name).includes(t)?0:1,by=(a,b)=>rank(a)-rank(b);
+ const tw=TOWNS.filter(m).sort(by),zs=ids.filter(id=>m(Z[id])).sort((a,b)=>by(Z[a],Z[b]));hits=[...tw.map(x=>({town:x})),...zs.map(id=>({id}))];hi=-1;
+ let n=0;const row=h=>{const i=n++;if(h.town)return `<li><button data-i="${i}" tabindex="-1"><i></i><span><b style="color:var(--ink)">${h.town.name}</b><br>${h.town.span}</span></button></li>`;
+  const z=Z[h.id],v=st(z,d);return `<li><button data-i="${i}" data-v="${v}" tabindex="-1"><i></i><span><b style="color:var(--ink)">${z.name}</b><br>${z.span}</span><em class="st">${LBL[v]}</em></button></li>`};
+ res.innerHTML=(tw.length?'<li><b>Places</b></li>'+tw.map(x=>row({town:x})).join(''):'')+(zs.length?'<li><b>Stretches</b></li>'+zs.map(id=>row({id})).join(''):'')||'<li class="small" style="padding:10px">No beaches match. We cover Sand Bay to Burnham-on-Sea for now.</li>'};
+const go=h=>{q.blur();showRes(false);q.value='';if(!h)return;
+ if(h.town){select(null);fit(union(h.town.ids),false,15)}else select(h.id,true)};
+q.addEventListener('focus',()=>{if(!wide.matches)setSnap(0);listRes();showRes(true)});
+q.addEventListener('input',()=>{listRes();showRes(true)});
+q.addEventListener('keydown',e=>{const bs=res.querySelectorAll('button');
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=(hi+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle('hi',i===hi))}
+ else if(e.key==='Enter'){e.preventDefault();go(hits[hi<0?0:hi])}else if(e.key==='Escape'){showRes(false);q.blur()}});
+res.addEventListener('pointerdown',e=>e.preventDefault());
+res.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)go(hits[+b.dataset.i])});
+q.addEventListener('blur',()=>setTimeout(()=>showRes(false),150));
+
+/* ---- near me ---- */
+const msg=t=>{const m=$('msg');m.hidden=!t;m.textContent=t||'';if(t&&snap===0)setSnap(1)};
+const R=6371,rad=x=>x*Math.PI/180;
+const dist=(a,b)=>{const dl=rad(b[1]-a[1]),dn=rad(b[0]-a[0]),h=Math.sin(dl/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const ring=g=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).flat(2);
+$('near').addEventListener('click',()=>{
+ if(!navigator.geolocation){msg('Your browser can’t share your location. Use the search instead.');return}
+ msg('Finding where you are…');
+ navigator.geolocation.getCurrentPosition(p=>{const me=[p.coords.longitude,p.coords.latitude];
+  let best=null,bd=Infinity;for(const id of ids)if(G[id])for(const c of ring(G[id])){const k=dist(me,c);if(k<bd){bd=k;best=id}}
+  if(!best){msg('The beach shapes haven’t loaded yet. Try again in a moment.');return}
+  if(map&&map.getSource('me'))map.getSource('me').setData({type:'Point',coordinates:me});
+  const km=bd<1?'under 1 km':bd<10?bd.toFixed(1)+' km':Math.round(bd)+' km';
+  select(best,false);
+  const inside=map&&BOUND&&me[0]>BOUND[0][0]&&me[0]<BOUND[1][0]&&me[1]>BOUND[0][1]&&me[1]<BOUND[1][1];
+  if(inside)fit(union([best]).map((c,i)=>i?[Math.max(c[0],me[0]),Math.max(c[1],me[1])]:[Math.min(c[0],me[0]),Math.min(c[1],me[1])]),true,16);else fit(BB[best],true);
+  msg(inside?`The nearest beach we cover is ${Z[best].name}, ${km} away.`:`You’re ${km} from the nearest beach we cover, ${Z[best].name}. We only cover Sand Bay to Burnham-on-Sea so far.`);
+ },e=>msg(e.code===1?'Location is turned off for this site. You can still search for a beach.':'Couldn’t find your location. Try again, or search for a beach.'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000})});
+
+/* ---- the map ---- */
+let BOUND=null;
+if(window.maplibregl&&window.pmtiles&&window.basemaps){
+ const base=new URL('.',location.href).href,dark=matchMedia('(prefers-color-scheme:dark)').matches;
+ const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
+ /* "Seaside" style (map-style/seaside-style-spec.md): quiet inland, bright coastal band, sand and rule colours on top */
+ const C=dark?{sea:'#102027',land:'#181d1b',band:'#232a27',mud:'#2e2c22',dots:'#4a4533',sand:'#4b4128',coast:'#4d7480',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#86aeb8',
+   off:'#2bbf9e',lead:'#f2b33d',no:'#ff6655',major:'#3b4340',majorCase:'#2c3330',minor:'#2a312e',minorCase:'#1f2523',path:'#3a362c',green:'#1c2420',wood:'#1d2621',bld:'#262d2a'}
+  :{sea:'#cfdfe2',land:'#f1eee6',band:'#fdfaf2',mud:'#ece3cf',dots:'#d6c7a4',sand:'#f5d996',coast:'#5f8590',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#3f6a76',
+   off:'#0e8a73',lead:'#e3a008',no:'#d7392b',major:'#d6d2c8',majorCase:'#c9c4b8',minor:'#fbf9f3',minorCase:'#e3ddcf',path:'#d9cfba',green:'#e6eadb',wood:'#dfe6d3',bld:'#e6e1d6'};
+ const flavor={...basemaps.namedFlavor(dark?'dark':'light'),
+  background:C.sea,water:C.sea,earth:C.land,sand:C.sand,beach:C.sand,pier:C.pier,glacier:C.land,
+  park_a:C.green,park_b:C.green,wood_a:C.wood,wood_b:C.wood,scrub_a:C.green,scrub_b:C.green,zoo:C.green,
+  pedestrian:C.land,buildings:C.bld,hospital:C.land,industrial:C.land,school:C.land,aerodrome:C.land,military:C.land,runway:C.majorCase,
+  highway:C.major,major:C.major,link:C.major,highway_casing_early:C.majorCase,highway_casing_late:C.majorCase,major_casing_early:C.majorCase,major_casing_late:C.majorCase,link_casing:C.majorCase,
+  minor_a:C.minor,minor_b:C.minor,minor_service:C.minor,minor_casing:C.minorCase,minor_service_casing:C.minorCase,other:C.path,railway:C.majorCase,boundaries:C.majorCase,
+  ocean_label:C.water,city_label:C.label,city_label_halo:C.band,subplace_label:C.label,subplace_label_halo:C.band,state_label:C.label,state_label_halo:C.band,
+  roads_label_minor:C.label,roads_label_minor_halo:C.band,roads_label_major:C.label,roads_label_major_halo:C.band,address_label:C.label,address_label_halo:C.band};
+ delete flavor.pois;
+ const ready=fetch('data/zones.json').then(r=>r.json()).then(D=>{
+  const L=basemaps.layers('pm',flavor,{lang:'en'}),at=id=>L.findIndex(l=>l.id===id);
+  const piers=L.filter(l=>l.id==='landuse_pier'||l.id==='roads_pier');for(const l of piers)L.splice(at(l.id),1);
+  const src={pm:{type:'vector',url:'pmtiles://'+base+'data/somerset.pmtiles',attribution:'<a href="https://protomaps.com">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
+   zones:{type:'geojson',data:{type:'FeatureCollection',features:[]}},me:{type:'geojson',data:{type:'FeatureCollection',features:[]}}};
+  const add=(after,...ls)=>L.splice(at(after)+1,0,...ls);
+  /* 1. coastal band and mud flats over the inland land */
+  const under=[];
+  if(D.band){src.bandFar={type:'geojson',data:D.band.far};src.bandNear={type:'geojson',data:D.band.near};
+   under.push({id:'band-far',type:'fill',source:'bandFar',paint:{'fill-color':C.band,'fill-opacity':.5}},{id:'band-near',type:'fill',source:'bandNear',paint:{'fill-color':C.band}})}
+  if(D.mud){src.mud={type:'geojson',data:D.mud};
+   under.push({id:'mud',type:'fill',source:'mud',paint:{'fill-color':C.mud}},{id:'mud-dots',type:'fill',source:'mud',paint:{'fill-pattern':'dots'}})}
+  add('earth',...under);
+  /* 2. coastline hairline */
+  add('water',{id:'coastline',type:'line',source:'pm','source-layer':'water',filter:['==',['geometry-type'],'Polygon'],minzoom:9,paint:{'line-color':C.coast,'line-width':['interpolate',['linear'],['zoom'],9,.4,15,1],'line-opacity':.7}});
+  /* 3-6. rule areas, then piers on top of them; all before the labels */
+  const col=['match',['get','v'],'lead',C.lead,'no',C.no,C.off],firstLabel=L.find(l=>l.type==='symbol').id,mid=[];
+  if(D.mask){src.mask={type:'geojson',data:D.mask};mid.push({id:'mask',type:'fill',source:'mask',paint:{'fill-color':C.land,'fill-opacity':.45}})}
+  const inset=['interpolate',['linear'],['zoom'],11,0,14,-1.25];
+  mid.push(
+   {id:'z-fill',type:'fill',source:'zones',filter:['!=',['get','v'],'no'],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
+   {id:'z-nofill',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-color':C.no,'fill-opacity':.18}},
+   {id:'z-hatch',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-pattern':'stripes'}},
+   {id:'z-line',type:'line',source:'zones',layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
+   ...piers.map(l=>l.type==='fill'?{...l,paint:{'fill-color':C.pier}}:{...l,paint:{...l.paint,'line-color':C.pier}}),
+   ...piers.filter(l=>l.type==='fill').map(l=>({...l,id:'pier-edge',type:'line',paint:{'line-color':C.edge,'line-width':1}})));
+  L.splice(at(firstLabel),0,...mid);
+  /* 10. selected stretch and the location dot, above the labels */
+  L.push({id:'z-sel-halo',type:'line',source:'zones',filter:['==',['get','s'],1],layout:{'line-join':'round'},paint:{'line-color':C.band,'line-width':8,'line-opacity':.9}},
+   {id:'z-sel',type:'line',source:'zones',filter:['==',['get','s'],1],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':4}},
+   {id:'me',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#2a6fdb','circle-stroke-color':'#fff','circle-stroke-width':2.5}});
+  map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
+   style:{version:8,glyphs:base+'fonts/{fontstack}/{range}.pbf',sprite:base+'sprites/'+(dark?'dark':'light'),sources:src,layers:L}});
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.AttributionControl({compact:false}),wide.matches?'bottom-right':'top-right');
+  if(wide.matches)map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
+  map.on('styleimagemissing',e=>{if(!map.hasImage(e.id))map.addImage(e.id,{width:1,height:1,data:new Uint8Array(4)})});
+  map.addImage('stripes',pattern(20,(x,y)=>(((x-y)%20+20)%20)<8.5?C.no:null),{pixelRatio:2});
+  map.addImage('dots',pattern(16,(x,y)=>{const d=(a,b)=>Math.hypot(x+.5-a,y+.5-b);return d(4,4)<1.8||d(12,12)<1.8?C.dots:null}),{pixelRatio:2});
+  return new Promise(r=>map.once('load',()=>r(D)))});
+ /* small repeating images for the "no dogs" stripes and the mud dots */
+ function pattern(n,f){const a=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=f(x,y);if(c)a.set([1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).concat(255),(y*n+x)*4)}return {width:n,height:n,data:a}}
+ ready.then(D=>{
+  for(const id of ids){const g=D.zones[id];if(!g)continue;Z[id].km=g.km;G[id]=g.geom;
+   const cs=ring(g.geom);BB[id]=[[Math.min(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1]))],[Math.max(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[1]))]];
    document.querySelector(`[data-k="${id}"]`).textContent=`${Z[id].span} · ≈${g.km} km`}
-  map.on('click',()=>{if(sel)select(null)});
+  /* soft limits: pan a little beyond the covered coast, no further */
+  const all=union(ids);BOUND=[[all[0][0]-.3,all[0][1]-.09],[all[1][0]+.3,all[1][1]+.09]];map.setMaxBounds(BOUND);
+  const zl=['z-fill','z-nofill'];
+  map.on('click',e=>{const f=map.queryRenderedFeatures([[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],{layers:zl})[0];select(f?f.properties.id:null)});
+  map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:zl}).length?'pointer':''});
   const inView=()=>{const b=map.getBounds();let n=0;
-   for(const id of ids){const on=lay[id]&&b.intersects(lay[id].getBounds());n+=on;document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
-   $('cnt').textContent=n===ids.length?ids.length:`${n} in view`;$('none').hidden=n>0};
-  map.on('moveend',inView);inView();
-  const grp=k=>L.featureGroup(k.filter(id=>lay[id]).map(id=>lay[id]));
-  const J={all:grp(ids),weston:grp(['sandbay','marine','north','main','uphill']),brean:grp(['brean']),burnham:grp(['b3','b1','b2'])};
-  $('jump').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)map.flyToBounds(J[b.dataset.j].getBounds(),{...pad0(),duration:.6})});
+   for(const id of ids){const z=BB[id],on=!!z&&z[0][0]<=b.getEast()&&z[1][0]>=b.getWest()&&z[0][1]<=b.getNorth()&&z[1][1]>=b.getSouth();n+=on;if(on)VIS.add(id);else VIS.delete(id);document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
+   $('cnt').textContent=n===ids.length?ids.length:`${n} in view`;$('none').hidden=n>0;answer()};
+  map.on('moveend',inView);
+  map.fitBounds(all,{padding:padFor(false),duration:0});inView();
   render();
- }).catch(()=>{$('kmText').textContent='Couldn’t load the beach shapes.'});
+ }).catch(()=>{$('ans').textContent='Couldn’t load the beach shapes';$('ansSub').textContent='Check your connection and reload the page.'});
 }
 }
 </script>

@@ -1,0 +1,76 @@
+name: Build base map
+# Cuts a Somerset extract from the daily Protomaps build of OpenStreetMap
+# and commits it with the fonts and icons the map style needs.
+on:
+  push:
+    paths: ['tools/basemap.env', '.github/workflows/build-basemap.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: basemap-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pmtiles tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' --output pmtiles.tgz
+          tar xzf pmtiles.tgz pmtiles
+          ./pmtiles version || true
+      - name: Find the latest Protomaps build
+        id: src
+        run: |
+          key=$(curl -sS --fail --retry 3 https://build-metadata.protomaps.dev/builds.json | jq -r 'map(.key) | sort | last' || true)
+          if [ -z "$key" ] || [ "$key" = "null" ]; then
+            for i in 0 1 2 3 4 5 6 7; do
+              d=$(date -u -d "-$i day" +%Y%m%d)
+              if curl -sfI "https://build.protomaps.com/$d.pmtiles" >/dev/null; then key="$d.pmtiles"; break; fi
+            done
+          fi
+          test -n "$key"
+          echo "Using $key"
+          echo "url=https://build.protomaps.com/$key" >> "$GITHUB_OUTPUT"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Cut the extract
+        run: |
+          set -a; . tools/basemap.env; set +a
+          mkdir -p data
+          ./pmtiles extract "${{ steps.src.outputs.url }}" data/somerset.pmtiles --bbox="$BBOX" --maxzoom="$MAXZOOM"
+          mb=$(( $(stat -c %s data/somerset.pmtiles) / 1048576 ))
+          echo "Size at zoom $MAXZOOM: ${mb} MB"
+          if [ "$mb" -gt "$MAX_MB" ]; then
+            ./pmtiles extract "${{ steps.src.outputs.url }}" data/somerset.pmtiles --bbox="$BBOX" --maxzoom="$FALLBACK_MAXZOOM"
+            mb=$(( $(stat -c %s data/somerset.pmtiles) / 1048576 ))
+            echo "Size at zoom $FALLBACK_MAXZOOM: ${mb} MB"
+            test "$mb" -le "$MAX_MB"
+          fi
+          ./pmtiles show data/somerset.pmtiles
+          printf '{"source":"%s","built":"%s"}\n' "${{ steps.src.outputs.key }}" "$(date -u +%Y-%m-%d)" > data/basemap.json
+      - name: Copy fonts and map icons
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/protomaps/basemaps-assets.git /tmp/assets
+          cd /tmp/assets
+          git sparse-checkout set "fonts/Noto Sans Regular" "fonts/Noto Sans Medium" "fonts/Noto Sans Italic" sprites/v4
+          cd -
+          for f in "Noto Sans Regular" "Noto Sans Medium" "Noto Sans Italic"; do
+            mkdir -p "fonts/$f"
+            # Latin, Latin extended, punctuation: enough for UK place and road names.
+            for r in 0-255 256-511 512-767 7680-7935 8192-8447; do
+              cp "/tmp/assets/fonts/$f/$r.pbf" "fonts/$f/"
+            done
+          done
+          mkdir -p sprites
+          cp /tmp/assets/sprites/v4/light* /tmp/assets/sprites/v4/dark* sprites/
+          cp /tmp/assets/LICENSE* fonts/ 2>/dev/null || true
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/somerset.pmtiles data/basemap.json fonts sprites
+          git commit -m "Update Somerset base map" || echo "No changes"
+          git push
