@@ -24,9 +24,12 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
    bottom-left corner, just above the sheet; tapping it opens the credits again */
 .maplibregl-ctrl-bottom-left{bottom:var(--peek)}
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib{margin:0 0 4px 8px;border-radius:12px;background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--mute);line-height:16px;box-shadow:none}
-.maplibregl-ctrl-attrib-button{list-style:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356605d' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Ccircle cx='12' cy='7.6' r='.4' fill='%2356605d'/%3E%3C/svg%3E") center/22px no-repeat!important;height:24px!important;min-height:0!important;width:24px!important;display:block}
+.maplibregl-ctrl-attrib-button{list-style:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356605d' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Ccircle cx='12' cy='7.6' r='.4' fill='%2356605d'/%3E%3C/svg%3E") center/22px no-repeat!important;height:24px!important;min-height:0!important;width:24px!important;display:block;background-color:transparent!important}
 @media (prefers-color-scheme:dark){.maplibregl-ctrl-attrib-button{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8b2ad' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Ccircle cx='12' cy='7.6' r='.4' fill='%23a8b2ad'/%3E%3C/svg%3E")!important}}
 .maplibregl-ctrl-attrib-button::-webkit-details-marker{display:none}
+.maplibregl-ctrl-attrib-button::marker{content:""}
+.maplibregl-ctrl-attrib.maplibregl-compact::after,.maplibregl-ctrl-attrib-button::after{display:none!important}
+.maplibregl-ctrl-attrib-button:focus:not(:focus-visible){outline:none}
 .maplibregl-compact:not([open]) .maplibregl-ctrl-attrib-inner{display:none}
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact:not([open]){width:24px;height:24px;min-height:0;padding:0;background:none;overflow:hidden}
 .maplibregl-ctrl-bottom-left .maplibregl-compact .maplibregl-ctrl-attrib-button{position:absolute;left:0;right:auto;top:0;bottom:auto;margin:0}
