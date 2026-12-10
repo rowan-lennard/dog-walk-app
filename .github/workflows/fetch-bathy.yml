@@ -1,0 +1,40 @@
+name: Fetch seabed depths (EMODnet)
+on:
+  push:
+    paths: ['.github/workflows/fetch-bathy.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download depth grid for the coast (EMODnet DTM, metres relative to LAT)
+        run: |
+          set -x
+          mkdir -p data
+          source tools/basemap.env
+          IFS=, read W S E N <<< "$BBOX"
+          U="https://ows.emodnet-bathymetry.eu/wcs"
+          ok=0
+          for q in \
+            "service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&format=image/tiff&subset=Lat($S,$N)&subset=Long($W,$E)" \
+            "service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&format=image/tiff&subset=lat($S,$N)&subset=long($W,$E)" \
+            "service=WCS&version=1.0.0&request=GetCoverage&coverage=emodnet:mean&crs=EPSG:4326&bbox=$W,$S,$E,$N&format=GeoTIFF&resx=0.00104166667&resy=0.00104166667"; do
+            curl -sS --retry 3 --retry-delay 20 -A "dog-walk-app (github.com/rowan-lennard/dog-walk-app)" "$U?$q" -o /tmp/b.tif || continue
+            if file /tmp/b.tif | grep -qi tiff; then ok=1; break; fi
+            head -c 800 /tmp/b.tif; echo
+          done
+          [ $ok = 1 ]
+          mv /tmp/b.tif data/bathy.tif
+          ls -la data/bathy.tif
+          pip install -q tifffile numpy
+          python3 -c "import tifffile,numpy as n;t=tifffile.TiffFile('data/bathy.tif');a=t.asarray();print(a.shape,a.dtype,n.nanmin(a),n.nanmax(a));[print(k,v.value) for k,v in t.pages[0].tags.items() if k>=33000]"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/bathy.tif
+          git commit -m "Update EMODnet seabed depths" || echo "No changes"
+          git push
