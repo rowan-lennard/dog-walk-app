@@ -18,6 +18,8 @@
   // getting there: car parks and bus stops near the beaches
   nwr["amenity"="parking"](around.shore:800)(51.20,-3.12,51.40,-2.90);
   node["highway"="bus_stop"](around.shore:800)(51.20,-3.12,51.40,-2.90);
+  // service ways and tracks out across the sand, such as Burnham's jetty
+  way["highway"~"^(service|track)$"](around.shore:10)(51.20,-3.12,51.40,-2.90);
   // access points onto the sand
   node["highway"="steps"](around.shore:80)(51.20,-3.12,51.40,-2.90);
   node["barrier"~"^(gate|entrance)$"](around.shore:40)(51.20,-3.12,51.40,-2.90);
