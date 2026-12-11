@@ -565,11 +565,13 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   /* official England Coast Path and coastal margin (Natural England, OGL; data/coast.json from tools/fetch_coast.py). When present they replace OSM's patchy coast path. */
   const ecp=CP&&CP.features.some(f=>f.properties.k==='ecp');
   if(CP){src.coastp={type:'geojson',data:CP,attribution:'Coast path and access land © <a href="https://www.data.gov.uk/dataset/national-trails-england3">Natural England</a> (OGL)'}}
-  let coastLbl=null;
+  let coastLbl=null;const coastTop=[];
   if(W||CP){src.walk={type:'geojson',data:W||{type:'FeatureCollection',features:[]},attribution:'Paths and stiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'};
    const CS=ecp?'coastp':'walk',CK=ecp?'ecp':'coast',k=v=>['==',['get','k'],v],round={'line-join':'round','line-cap':'round'};
    coastLbl={id:'walk-coast-lbl',type:'symbol',source:CS,minzoom:12.5,filter:k(CK),layout:{'symbol-placement':'line','symbol-spacing':500,'text-field':'Coast path','text-font':['Noto Sans Italic'],'text-size':10.5,'text-max-angle':40,'text-padding':8},
      paint:{'text-color':WK.coast,'text-halo-color':C.band,'text-halo-width':1.6}};
+   coastTop.push({id:'walk-coast-glow',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.glow,'line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],10,5,14,9,17,16]}});
+   coastTop.push({id:'walk-coast',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.coast,'line-width':['interpolate',['linear'],['zoom'],10,.9,14,1.3,17,2]}});
    mid.unshift(
     ...(CP?[{id:'walk-margin',type:'fill',source:'coastp',minzoom:11,filter:k('margin'),paint:{'fill-color':WK.margin,'fill-opacity':.14}},
      {id:'walk-margin-line',type:'line',source:'coastp',minzoom:11,filter:k('margin'),layout:round,paint:{'line-color':WK.margin,'line-width':1,'line-dasharray':[2,2],'line-opacity':.7}}]:[]),
@@ -578,8 +580,6 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
     {id:'walk-reserve',type:'line',source:'walk',minzoom:11,filter:k('reserve'),layout:round,paint:{'line-color':WK.res,'line-width':1.2,'line-dasharray':[1,2],'line-opacity':.8}},
     {id:'walk-prow',type:'line',source:'walk',minzoom:13,filter:k('prow'),layout:round,paint:{'line-color':WK.path,'line-width':['interpolate',['linear'],['zoom'],13,.7,17,1.6]}},
     /* the coast path, Komoot style: a wide soft highlight around a thin dark centre line */
-    {id:'walk-coast-glow',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.glow,'line-opacity':1,'line-width':['interpolate',['linear'],['zoom'],10,5,14,9,17,16]}},
-    {id:'walk-coast',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.coast,'line-width':['interpolate',['linear'],['zoom'],10,.9,14,1.3,17,2]}},
     {id:'walk-stile',type:'circle',source:'walk',minzoom:15,filter:k('stile'),paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,3,18,5],'circle-color':WK.stile,'circle-stroke-color':C.band,'circle-stroke-width':1.5}},
     {id:'walk-stile-lbl',type:'symbol',source:'walk',minzoom:16.5,filter:k('stile'),layout:{'text-field':'Stile','text-font':['Noto Sans Italic'],'text-size':10,'text-offset':[0,1.1],'text-anchor':'top'},paint:{'text-color':WK.stile,'text-halo-color':C.band,'text-halo-width':1.4}})}
   L.splice(at(firstLabel),0,...mid);
@@ -590,7 +590,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    {id:'me',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#2a6fdb','circle-stroke-color':'#fff','circle-stroke-width':2.5}});
   /* icons (car parks, bus stops, access points, hazards) go on top of everything except the location dot,
      which also gives them first place over the base map's labels when space is tight */
-  if(coastLbl)L.splice(at('me'),0,coastLbl);
+  if(coastLbl)L.splice(at('me'),0,...coastTop,coastLbl);
   const iconL=['places','access','hazards'].filter(id=>at(id)>=0).map(id=>L.splice(at(id),1)[0]);
   L.splice(at('me'),0,...iconL);
   map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
