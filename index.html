@@ -106,6 +106,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 .yr i[data-v=lead]{background:var(--lead);color:#1d1600}.yr i[data-v=no]{background:var(--stripes);color:var(--ink);font-weight:700;text-shadow:0 0 3px var(--card),0 0 3px var(--card)}
 .yr i.cur{outline:2px solid var(--ink);outline-offset:1px}
 .warn{border-left:4px solid var(--lead);padding-left:10px}
+.one details.more{border-top:1px solid var(--line);margin:0}.one details.more>summary{font-size:16px}
 /* layers and key buttons on the map, like komoot's */
 .mapbtns{position:fixed;z-index:1000;right:10px;top:calc(max(6px,env(safe-area-inset-top)) + 140px);display:grid;gap:8px;justify-items:end}
 .mapbtns>button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--card);color:var(--ink);box-shadow:0 1px 6px rgb(0 0 0/.2)}
@@ -269,13 +270,12 @@ $('cnt').textContent=ids.length;
 const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null,i=ids.indexOf(id);
  one.innerHTML=`<div class="one-top"><div><h2>${z.name}</h2><p class="small" style="margin:4px 0 10px">${z.span}${z.km?` · about ${z.km} km`:''}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  <span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hm(d)}</span>
- <p>${desc(z)}</p>${v==='unk'?'':`<div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
- <p class="small" style="margin:0">Each month at noon</p>`}
+ <p>${desc(z)}</p>${(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
+ ${v==='unk'?'':`<details class="more"><summary>Rules through the year</summary><div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
+ <p class="small" style="margin:0">Each month at noon</p></details>`}
  ${tideCard(id,d)}
- ${z.notes?`<ul>${z.notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
- ${(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}
- ${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
- ${srcLine(z.src,z.checked)}
+ ${z.notes?`<details class="more"><summary>More about this stretch</summary><ul>${z.notes.map(n=>`<li>${n}</li>`).join('')}</ul></details>`:''}
+ <details class="more"><summary>Where this comes from</summary>${srcLine(z.src,z.checked)}</details>
  <div class="nav"><button data-step="-1" ${i?'':'disabled'} aria-label="Previous stretch, further north">‹ <span>${i?Z[ids[i-1]].name:'North'}</span></button><span class="small">${i+1} of ${ids.length}</span><button data-step="1" ${i<ids.length-1?'':'disabled'} aria-label="Next stretch, further south"><span>${i<ids.length-1?Z[ids[i+1]].name:'South'}</span> ›</button></div>`;
  $('close').addEventListener('click',()=>select(null))};
 
