@@ -625,7 +625,14 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
     VW[id]=Math.min(dx,dy)>0||(dx>0&&z[0][1]===z[1][1])||(dy>0&&z[0][0]===z[1][0])?Math.max(dx,dy):0}
    $('cnt').textContent=n===ids.length?ids.length:`${n} in view`;$('none').hidden=n>0;answer()};
   map.on('moveend',inView);
-  map.fitBounds(all,{padding:padFor(false),duration:0});inView();
+  map.fitBounds(all,{padding:padFor(false),duration:0});
+  /* coming back from a light/dark switch: put the map where it was */
+  try{const v=JSON.parse(sessionStorage.getItem('view')||'null');sessionStorage.setItem('view','null');if(v)map.jumpTo({center:v.c,zoom:v.z})}catch(e){}
+  inView();
+  /* the map style is built for light or dark when the page loads, so if the browser or phone switches
+     (the page itself follows straight away), reload to rebuild the map in the same scheme, keeping the view */
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{
+   try{sessionStorage.setItem('view',JSON.stringify({c:map.getCenter().toArray(),z:map.getZoom()}))}catch(e){}location.reload()});
   render();
  }).catch(e=>{console.error(e);$('ans').textContent='Couldn’t load the beach shapes';$('ansSub').textContent='Check your connection and reload the page.'});
 }
