@@ -318,7 +318,47 @@ for _ in range(2):
 gt = gaussian_filter(zoom(gfix, up, order=3), 1.2)
 open_sea = transform(to_m, Point(-3.05, 51.30)).buffer(300)  # always under water, inside our area
 ll_of = lambda rr, cc: (x0 + (cc * kx + .5) * sx, y0 - (rr * ky + .5) * sy)
-def under(h):
+# With the Environment Agency's LiDAR (data/lidar.npz: 5 m cells, metres above Ordnance Datum
+# Newlyn, made by tools/fetch_lidar.py) the beach and foreshore are mapped far more finely than
+# by EMODnet's 115 m grid. Chart datum at Hinkley is 5.90 m below ODN (NOC datum page), so
+# chart-datum height = ODN + 5.90. The LiDAR is used wherever it has data (the beach and the sand
+# and mud the sea had left at survey time) and EMODnet fills the rest, both on one 5 m grid.
+import os
+LIDAR = os.path.exists('data/lidar.npz')
+if LIDAR:
+    from scipy.ndimage import map_coordinates, label
+    from skimage.morphology import remove_small_holes
+    Lz = np.load('data/lidar.npz'); lz, lx0, ly1 = Lz['z'], int(Lz['x0']), int(Lz['y1'])
+    fb = focus.buffer(2600).bounds
+    GX0, GY1 = int(fb[0] // 5 * 5), int(fb[3] // 5 * 5 + 5)
+    GW, GH = int((fb[2] - GX0) // 5 + 1), int((GY1 - fb[1]) // 5 + 1)
+    gx = GX0 + (np.arange(GW) + .5) * 5; gy = GY1 - (np.arange(GH) + .5) * 5
+    to_ll_arr = Transformer.from_crs(27700, 4326, always_xy=True).transform
+    H = np.empty((GH, GW), dtype='float32')
+    for r0 in range(0, GH, 400):  # EMODnet at each cell centre, bilinear from the filtered, upsampled grid
+        X, Y = np.meshgrid(gx, gy[r0:r0 + 400]); lon, lat = to_ll_arr(X, Y)
+        H[r0:r0 + 400] = map_coordinates(gt, [((y0 - lat) / sy - .5) / ky, ((lon - x0) / sx - .5) / kx], order=1, mode='nearest')
+    ro, co = (ly1 - GY1) // 5, (GX0 - lx0) // 5  # LiDAR over the top
+    a0, b0, a1, b1 = max(0, -ro), max(0, -co), min(GH, lz.shape[0] - ro), min(GW, lz.shape[1] - co)
+    sub = lz[ro + a0:ro + a1, co + b0:co + b1]
+    view = H[a0:a1, b0:b1]; view[sub > -32768] = sub[sub > -32768].astype('float32') / 100 + 5.90
+    H = gaussian_filter(H, 1.0)
+    seed = np.unravel_index(np.argmin(H), H.shape)  # the deepest cell, always open sea
+    print('LiDAR grid', H.shape, 'LiDAR cells', int((sub > -32768).sum()))
+    def under_lidar(h):
+        wetm = label(H < h)[0]; wetm = wetm == wetm[seed]  # only water joined to the open sea
+        wetm = remove_small_holes(wetm, 1200)  # dry specks in the sea under 3 ha
+        sm = gaussian_filter(wetm.astype('float32'), 1.5)
+        pad = np.pad(sm, 1, constant_values=0)
+        lines = [LineString([(GX0 + (c - 1 + .5) * 5, GY1 - (r - 1 + .5) * 5) for r, c in ct]) for ct in find_contours(pad, .5) if len(ct) > 3]
+        wet = []
+        for f in polygonize(unary_union(lines)):
+            p = f.representative_point(); r_, c_ = int((GY1 - p.y) // 5), int((p.x - GX0) // 5)
+            if 0 <= r_ < GH and 0 <= c_ < GW and sm[r_, c_] > .5: wet.append(f)
+        w = unary_union(wet).buffer(0).intersection(sea_m)
+        keep = [Polygon(p.exterior, [i for i in p.interiors if Polygon(i).area >= 30000]) for p in getattr(w, 'geoms', [w]) if p.geom_type == 'Polygon']
+        return unary_union(keep).simplify(8)
+def under_emodnet(h):
     pad = np.pad(gt, 1, constant_values=99)  # closes every contour at the grid's edge
     lines = [transform(to_m, LineString([ll_of(r - 1, c - 1) for r, c in ct])) for ct in find_contours(pad, h) if len(ct) > 2]
     faces = polygonize(unary_union(lines))
@@ -336,6 +376,7 @@ def under(h):
         if p.geom_type != 'Polygon' or not p.intersects(open_sea): continue
         keep.append(Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area >= 30000]))
     return unary_union(keep).simplify(12)
+under = under_lidar if LIDAR else under_emodnet
 tide = {'step': .5, 'levels': [], 'edges': [], 'cover': {k: [] for k in Z}}
 sea_in = sea_m.buffer(-25)  # the water's edge, leaving out where the water area is only cut off by the coastline or the edge of our data
 zm = {k: transform(to_m, g) for k, g in Z.items()}
