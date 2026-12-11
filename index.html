@@ -631,8 +631,14 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   inView();
   /* the map style is built for light or dark when the page loads, so if the browser or phone switches
      (the page itself follows straight away), reload to rebuild the map in the same scheme, keeping the view */
-  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{
-   try{sessionStorage.setItem('view',JSON.stringify({c:map.getCenter().toArray(),z:map.getZoom()}))}catch(e){}location.reload()});
+  const mq=matchMedia('(prefers-color-scheme:dark)');
+  const schemeCheck=()=>{if(mq.matches===dark)return;
+   try{sessionStorage.setItem('view',JSON.stringify({c:map.getCenter().toArray(),z:map.getZoom()}))}catch(e){}location.reload()};
+  /* some browsers don't send the change event to a page that is in the background or restored from cache,
+     so also check whenever the page comes back into view */
+  mq.addEventListener('change',schemeCheck);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schemeCheck()});
+  addEventListener('pageshow',schemeCheck);addEventListener('focus',schemeCheck);addEventListener('resize',schemeCheck);
   render();
  }).catch(e=>{console.error(e);$('ans').textContent='Couldn’t load the beach shapes';$('ansSub').textContent='Check your connection and reload the page.'});
 }
