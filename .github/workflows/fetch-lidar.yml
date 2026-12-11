@@ -1,0 +1,28 @@
+name: Fetch beach heights (Environment Agency LiDAR)
+on:
+  push:
+    paths: ['.github/workflows/fetch-lidar.yml', 'tools/fetch_lidar.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy scipy tifffile imagecodecs gdown
+      - name: Copy the tiles from Rowan's shared Drive folder
+        run: |
+          mkdir -p /tmp/tiles && cd /tmp/tiles
+          gdown --folder "https://drive.google.com/drive/folders/1SaOrtVSgFPNgEjtaVb-OnccUy3lwdh9a"
+          find . -name '*.zip' | while read z; do d="${z%.zip}"; mkdir -p "$d"; unzip -o -q "$z" -d "$d"; done
+          find . -type f | head -40
+      - name: Make the 5 m height file
+        run: python3 tools/fetch_lidar.py /tmp/tiles
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/lidar.npz
+          git commit -m "Add Environment Agency beach heights" || echo "No changes"
+          git push
