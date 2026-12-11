@@ -1,0 +1,21 @@
+name: Fetch England Coast Path and coastal margin
+on:
+  push:
+    paths: ['tools/fetch_coast.py', '.github/workflows/fetch-coast.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch from Natural England
+        run: python3 tools/fetch_coast.py && ls -la data/coast.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/coast.json
+          git commit -m "Update England Coast Path and coastal margin (Natural England)" || echo "No changes"
+          git push
