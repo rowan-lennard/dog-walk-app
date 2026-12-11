@@ -14,7 +14,7 @@ jobs:
       - name: Copy the tiles from Rowan's shared Drive folder
         run: |
           mkdir -p /tmp/tiles && cd /tmp/tiles
-          gdown --folder "https://drive.google.com/drive/folders/1SaOrtVSgFPNgEjtaVb-OnccUy3lwdh9a" --remaining-ok
+          gdown --folder "https://drive.google.com/drive/folders/1SaOrtVSgFPNgEjtaVb-OnccUy3lwdh9a"
           find . -name '*.zip' | while read z; do d="${z%.zip}"; mkdir -p "$d"; unzip -o -q "$z" -d "$d"; done
           find . -type f | head -40
       - name: Make the 5 m height file
