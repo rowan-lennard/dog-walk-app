@@ -90,7 +90,10 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 [data-v=lead]>i,.sw[data-v=lead]{background:var(--lead)}
 [data-v=no]>i,.sw[data-v=no]{background:var(--stripes)}
 [data-v=unk]>i{background:var(--unkstripes)}
-.sw:not([data-v]){background:light-dark(#f6dc8e,#5e5028);box-shadow:inset 0 0 0 2px var(--off)}
+.sw{position:relative}.sw:not([data-v])::after,.sw[data-v=lead]::after{content:"";position:absolute;inset:1px 5px;background:var(--on-off);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.sw:not([data-v]){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 12 12'%3E%3Cellipse cy='2.2' rx='3.1' ry='2.5'/%3E%3Cellipse cx='-3.6' cy='-1.6' rx='1.3' ry='1.7'/%3E%3Cellipse cx='-1.2' cy='-3.6' rx='1.3' ry='1.8'/%3E%3Cellipse cx='1.2' cy='-3.6' rx='1.3' ry='1.8'/%3E%3Cellipse cx='3.6' cy='-1.6' rx='1.3' ry='1.7'/%3E%3C/svg%3E")}
+.sw[data-v=lead]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -3 12 6'%3E%3Crect x='-4' y='-1.05' width='8' height='2.1'/%3E%3Ccircle cx='-4' cy='-1.2' r='1.55'/%3E%3Ccircle cx='-4' cy='1.2' r='1.55'/%3E%3Ccircle cx='4' cy='-1.2' r='1.55'/%3E%3Ccircle cx='4' cy='1.2' r='1.55'/%3E%3C/svg%3E")}
+.sw[data-v=lead]::after{background:#1d1600}
 .sw{display:inline-block;width:22px;height:14px;border-radius:3px;background:var(--off);vertical-align:-2px;margin-right:8px}
 .hz{width:22px;height:22px;vertical-align:-6px;margin-right:8px}
 .sw[data-v=prom]{height:6px;vertical-align:2px;background:var(--lead);box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line)}
@@ -484,9 +487,9 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  const base=new URL('.',location.href).href,dark=matchMedia('(prefers-color-scheme:dark)').matches;
  const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
  /* "Seaside" style (map-style/seaside-style-spec.md): quiet inland, bright coastal band, sand and rule colours on top */
- const C=dark?{sea:'#12302f',land:'#181d1b',band:'#232a27',mud:'#2e2c22',dots:'#4a4533',sand:'#4b4128',coast:'#2d5a58',offbase:'#5e5028',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#8fc2bd',depth:'#5b9a96',
+ const C=dark?{sea:'#12302f',land:'#181d1b',band:'#232a27',mud:'#2e2c22',dots:'#4a4533',sand:'#4b4128',coast:'#2d5a58',offbase:'#5e5028',bone:'#f2b33d',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#8fc2bd',depth:'#5b9a96',
    off:'#2bbf9e',lead:'#f2b33d',no:'#ff6655',unk:'#b598ff',major:'#5b6661',majorCase:'#1b201e',minor:'#47514c',minorCase:'#1b201e',path:'#5a5444',green:'#18221c',wood:'#18221c',bld:'#2c3431'}
-  :{sea:'#b7dbd8',land:'#f1eee6',band:'#fdfaf2',mud:'#ece3cf',dots:'#d6c7a4',sand:'#f5d996',coast:'#f4fbfa',offbase:'#f6dc8e',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#2f6a69',depth:'#4f8d8b',
+  :{sea:'#b7dbd8',land:'#f1eee6',band:'#fdfaf2',mud:'#ece3cf',dots:'#d6c7a4',sand:'#f5d996',coast:'#f4fbfa',offbase:'#f6dc8e',bone:'#b87800',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#2f6a69',depth:'#4f8d8b',
    off:'#0e8a73',lead:'#e3a008',no:'#d7392b',unk:'#7a4fd0',major:'#d6d2c8',majorCase:'#c9c4b8',minor:'#fbf9f3',minorCase:'#e3ddcf',path:'#d9cfba',green:'#e6eadb',wood:'#dfe6d3',bld:'#e6e1d6'};
  const flavor={...basemaps.namedFlavor(dark?'dark':'light'),
   background:C.sea,water:C.sea,earth:C.land,sand:C.sand,beach:C.sand,pier:C.pier,glacier:C.land,
@@ -547,19 +550,20 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const col=['match',['get','v'],'lead',C.lead,'no',C.no,'unk',C.unk,C.off],firstLabel=L.find(l=>l.type==='symbol'&&l.source==='pm').id,mid=[];
   const inset=['interpolate',['linear'],['zoom'],10,1.5,14,1.25]; /* half the outline width, so each outline sits just inside its own area (positive = right of the line, which is inside for these rings on screen) */
   mid.push(
-   {id:'z-fill',type:'fill',source:'zones',filter:['match',['get','v'],['no','unk','off'],false,true],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
+   {id:'z-fill',type:'fill',source:'zones',filter:['match',['get','v'],['no','unk','off','lead'],false,true],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
    /* dogs allowed: a sand-yellow base with a trail of teal paw prints, so it still reads as a beach */
    {id:'z-offbase',type:'fill',source:'zones',filter:['==',['get','v'],'off'],paint:{'fill-color':C.offbase}},
    {id:'z-offhatch',type:'fill',source:'zones',filter:['==',['get','v'],'off'],paint:{'fill-pattern':'paws'}},
+   /* on lead: the same sand base with amber bones */
+   {id:'z-leadbase',type:'fill',source:'zones',filter:['==',['get','v'],'lead'],paint:{'fill-color':C.offbase}},
+   {id:'z-leadhatch',type:'fill',source:'zones',filter:['==',['get','v'],'lead'],paint:{'fill-pattern':'bones'}},
    {id:'z-nofill',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-color':C.no,'fill-opacity':.18}},
    {id:'z-hatch',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-pattern':'stripes'}},
    /* not confirmed (Rowan's pick, 10 Dec): violet stripes at right angles to the no-dogs stripes, over a light violet wash, with a thin violet edge */
    {id:'z-unkwash',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-color':C.unk,'fill-opacity':.18}},
    {id:'z-unkfill',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-pattern':'unkstripes'}},
    {id:'z-unkline',type:'line',source:'zones',filter:['==',['get','v'],'unk'],layout:{'line-join':'round'},paint:{'line-color':C.unk,'line-width':1.6,'line-offset':.8}},
-   {id:'z-line',type:'line',source:'zones',filter:['all',['!=',['get','v'],'unk'],['==',['get','s'],0]],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
-   /* the selected stretch: the same border, about twice as thick */
-   {id:'z-line-sel',type:'line',source:'zones',filter:['all',['!=',['get','v'],'unk'],['==',['get','s'],1]],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,5,14,6],'line-offset':['interpolate',['linear'],['zoom'],10,2.5,14,3]}},
+   {id:'z-line',type:'line',source:'zones',filter:['!=',['get','v'],'unk'],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
    /* the sea at the picked time (tide-water.json), over the beaches so you can see how much sand is left */
    {id:'tide-fill',type:'fill',source:'tidewater',paint:{'fill-color':C.sea,'fill-opacity':.8}},
    {id:'tide-edge',type:'line',source:'tideedge',minzoom:10,layout:{'line-join':'round'},paint:{'line-color':C.depth,'line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],10,.8,15,1.6]}},
@@ -613,6 +617,9 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   map.addImage('paws',pattern(48,(x,y)=>{const E=[[0,2.2,3.1,2.5],[-3.6,-1.6,1.3,1.7],[-1.2,-3.6,1.3,1.8],[1.2,-3.6,1.3,1.8],[3.6,-1.6,1.3,1.7]];
    for(const [ox,oy,ang] of [[12,34,18],[36,14,-18]])for(const wx of [-48,0,48])for(const wy of [-48,0,48]){const dx=x+.5-ox+wx,dy=y+.5-oy+wy,a=-ang*Math.PI/180,lx=(dx*Math.cos(a)-dy*Math.sin(a))/1.6,ly=(dx*Math.sin(a)+dy*Math.cos(a))/1.6;
     for(const [cx,cy,rx,ry] of E)if(((lx-cx)/rx)**2+((ly-cy)/ry)**2<1)return C.off}return null}),{pixelRatio:2});
+  map.addImage('bones',pattern(48,(x,y)=>{
+   for(const [ox,oy,ang] of [[12,34,-25],[36,14,25]])for(const wx of [-48,0,48])for(const wy of [-48,0,48]){const dx=x+.5-ox+wx,dy=y+.5-oy+wy,a=-ang*Math.PI/180,lx=(dx*Math.cos(a)-dy*Math.sin(a))/1.7,ly=(dx*Math.sin(a)+dy*Math.cos(a))/1.7;
+    if((Math.abs(lx)<4&&Math.abs(ly)<1.05)||[[-4,-1.2],[-4,1.2],[4,-1.2],[4,1.2]].some(([cx,cy])=>Math.hypot(lx-cx,ly-cy)<1.55))return C.bone}return null}),{pixelRatio:2});
   map.addImage('stripes',pattern(20,(x,y)=>(((x-y)%20+20)%20)<8.5?C.no:null),{pixelRatio:2});
   map.addImage('dots',pattern(16,(x,y)=>{const d=(a,b)=>Math.hypot(x+.5-a,y+.5-b);return d(4,4)<1.8||d(12,12)<1.8?C.dots:null}),{pixelRatio:2});
   return new Promise(r=>map.once('load',()=>r(D)))});
