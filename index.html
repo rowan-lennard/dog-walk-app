@@ -471,10 +471,13 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   ocean_label:C.water,city_label:C.label,city_label_halo:C.band,subplace_label:C.label,subplace_label_halo:C.band,state_label:C.label,state_label_halo:C.band,
   roads_label_minor:C.label,roads_label_minor_halo:C.band,roads_label_major:C.label,roads_label_major_halo:C.band,address_label:C.label,address_label_halo:C.band};
  delete flavor.pois;
- const ready=fetch('data/zones.json').then(r=>r.json()).then(D=>{
+ /* Full Somerset map lives on Cloudflare R2 (public, CORS set to this site). If it can't be reached with range requests, fall back to the smaller file in this repo. */
+ const R2='https://pub-09fce51cc8e04ccf990d965c6cddd9f9.r2.dev/somerset.pmtiles';
+ const pmURL=fetch(R2,{headers:{Range:'bytes=0-15'}}).then(r=>r.status===206?R2:null).catch(()=>null).then(u=>'pmtiles://'+(u||base+'data/somerset.pmtiles'));
+ const ready=Promise.all([fetch('data/zones.json').then(r=>r.json()),pmURL]).then(([D,pmU])=>{
   const L=basemaps.layers('pm',flavor,{lang:'en'}),at=id=>L.findIndex(l=>l.id===id);
   const piers=L.filter(l=>l.id==='landuse_pier'||l.id==='roads_pier');for(const l of piers)L.splice(at(l.id),1);
-  const src={pm:{type:'vector',url:'pmtiles://'+base+'data/somerset.pmtiles',attribution:'<a href="https://protomaps.com">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
+  const src={pm:{type:'vector',url:pmU,attribution:'<a href="https://protomaps.com">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
    zones:{type:'geojson',data:{type:'FeatureCollection',features:[]}},tidewater:{type:'geojson',data:{type:'FeatureCollection',features:[]}},tideedge:{type:'geojson',data:{type:'FeatureCollection',features:[]}},me:{type:'geojson',data:{type:'FeatureCollection',features:[]}}};
   const add=(after,...ls)=>L.splice(at(after)+1,0,...ls);
   /* 1. coastal band and mud flats over the inland land */
