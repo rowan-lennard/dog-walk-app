@@ -474,7 +474,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  /* Full Somerset map lives on Cloudflare R2 (public, CORS set to this site). If it can't be reached with range requests, fall back to the smaller file in this repo. */
  const R2='https://pub-09fce51cc8e04ccf990d965c6cddd9f9.r2.dev/somerset.pmtiles';
  const pmURL=fetch(R2,{headers:{Range:'bytes=0-15'}}).then(r=>r.status===206?R2:null).catch(()=>null).then(u=>'pmtiles://'+(u||base+'data/somerset.pmtiles'));
- const ready=Promise.all([fetch('data/zones.json').then(r=>r.json()),pmURL,fetch('data/walk.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,pmU,W])=>{
+ const ready=Promise.all([fetch('data/zones.json').then(r=>r.json()),pmURL,fetch('data/walk.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/coast.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,pmU,W,CP])=>{
   const L=basemaps.layers('pm',flavor,{lang:'en'}),at=id=>L.findIndex(l=>l.id===id);
   const piers=L.filter(l=>l.id==='landuse_pier'||l.id==='roads_pier');for(const l of piers)L.splice(at(l.id),1);
   const src={pm:{type:'vector',url:pmU,attribution:'<a href="https://protomaps.com">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
@@ -560,19 +560,24 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    mid.push({id:'hazards',type:'symbol',source:'hazards',minzoom:10.5,layout:{'icon-image':'i-hazard','icon-size':['interpolate',['linear'],['zoom'],11,.8,15,1.1],'icon-allow-overlap':true}})}
   /* walkers' layers (data/walk.json, built from OpenStreetMap by tools/build_walk.py): dunes, public rights of way, the coast path, stiles.
      Ids start with "walk-", and WALK_GROUPS lists them by group so the layers button can switch each group on and off. */
-  const WK=dark?{path:'#d9a76a',coast:'#f0c27f',case:'#181d1b',dune:'#3d3b27',res:'#7fb08a',stile:'#f0c27f'}:{path:'#8a5a2b',coast:'#7a4a1c',case:'#fdfaf2',dune:'#ece4b8',res:'#4f8a5c',stile:'#7a4a1c'};
-  window.WALK_GROUPS={dunes:['walk-dune','walk-dune-lbl','walk-reserve'],paths:['walk-prow-case','walk-prow','walk-coast-case','walk-coast','walk-coast-lbl'],stiles:['walk-stile','walk-stile-lbl']};
-  if(W){src.walk={type:'geojson',data:W,attribution:'Paths and stiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'};
-   const k=v=>['==',['get','k'],v],round={'line-join':'round','line-cap':'round'};
+  const WK=dark?{path:'#cfc6b4',coast:'#f6e3c4',glow:'#e0a85a',margin:'#4f8a5c',case:'#181d1b',dune:'#3d3b27',res:'#7fb08a',stile:'#f0c27f'}:{path:'#4a3f33',coast:'#3a2b1d',glow:'#c98a3c',margin:'#6b9a62',case:'#fdfaf2',dune:'#ece4b8',res:'#4f8a5c',stile:'#7a4a1c'};
+  window.WALK_GROUPS={dunes:['walk-dune','walk-dune-lbl','walk-reserve'],access:['walk-margin','walk-margin-line'],paths:['walk-prow','walk-coast-glow','walk-coast','walk-coast-lbl'],stiles:['walk-stile','walk-stile-lbl']};
+  /* official England Coast Path and coastal margin (Natural England, OGL; data/coast.json from tools/fetch_coast.py). When present they replace OSM's patchy coast path. */
+  const ecp=CP&&CP.features.some(f=>f.properties.k==='ecp');
+  if(CP){src.coastp={type:'geojson',data:CP,attribution:'Coast path and access land © <a href="https://www.data.gov.uk/dataset/national-trails-england3">Natural England</a> (OGL)'}}
+  if(W||CP){src.walk={type:'geojson',data:W||{type:'FeatureCollection',features:[]},attribution:'Paths and stiles © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'};
+   const CS=ecp?'coastp':'walk',CK=ecp?'ecp':'coast',k=v=>['==',['get','k'],v],round={'line-join':'round','line-cap':'round'};
    mid.unshift(
+    ...(CP?[{id:'walk-margin',type:'fill',source:'coastp',minzoom:11,filter:k('margin'),paint:{'fill-color':WK.margin,'fill-opacity':.14}},
+     {id:'walk-margin-line',type:'line',source:'coastp',minzoom:11,filter:k('margin'),layout:round,paint:{'line-color':WK.margin,'line-width':1,'line-dasharray':[2,2],'line-opacity':.7}}]:[]),
     {id:'walk-dune',type:'fill',source:'walk',minzoom:11,filter:k('dune'),paint:{'fill-color':WK.dune,'fill-opacity':.85}},
     {id:'walk-dune-lbl',type:'symbol',source:'walk',minzoom:13,filter:k('dune'),layout:{'text-field':'Dunes','text-font':['Noto Sans Italic'],'text-size':10.5},paint:{'text-color':WK.res,'text-halo-color':WK.dune,'text-halo-width':1.4}},
     {id:'walk-reserve',type:'line',source:'walk',minzoom:11,filter:k('reserve'),layout:round,paint:{'line-color':WK.res,'line-width':1.2,'line-dasharray':[1,2],'line-opacity':.8}},
-    {id:'walk-prow-case',type:'line',source:'walk',minzoom:13,filter:k('prow'),layout:round,paint:{'line-color':WK.case,'line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],13,2,17,4]}},
-    {id:'walk-prow',type:'line',source:'walk',minzoom:13,filter:k('prow'),layout:round,paint:{'line-color':WK.path,'line-dasharray':[2,1.5],'line-width':['interpolate',['linear'],['zoom'],13,1,17,2.2]}},
-    {id:'walk-coast-case',type:'line',source:'walk',minzoom:9.5,filter:k('coast'),layout:round,paint:{'line-color':WK.case,'line-opacity':.85,'line-width':['interpolate',['linear'],['zoom'],10,3,14,5,17,8]}},
-    {id:'walk-coast',type:'line',source:'walk',minzoom:9.5,filter:k('coast'),layout:round,paint:{'line-color':WK.coast,'line-width':['interpolate',['linear'],['zoom'],10,1.6,14,2.8,17,4.5]}},
-    {id:'walk-coast-lbl',type:'symbol',source:'walk',minzoom:12.5,filter:k('coast'),layout:{'symbol-placement':'line','symbol-spacing':500,'text-field':'Coast path','text-font':['Noto Sans Italic'],'text-size':10.5,'text-max-angle':40,'text-padding':8},
+    {id:'walk-prow',type:'line',source:'walk',minzoom:13,filter:k('prow'),layout:round,paint:{'line-color':WK.path,'line-width':['interpolate',['linear'],['zoom'],13,.7,17,1.6]}},
+    /* the coast path, Komoot style: a wide soft highlight around a thin dark centre line */
+    {id:'walk-coast-glow',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.glow,'line-opacity':.55,'line-width':['interpolate',['linear'],['zoom'],10,7,14,13,17,24]}},
+    {id:'walk-coast',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.coast,'line-width':['interpolate',['linear'],['zoom'],10,.9,14,1.3,17,2]}},
+    {id:'walk-coast-lbl',type:'symbol',source:CS,minzoom:12.5,filter:k(CK),layout:{'symbol-placement':'line','symbol-spacing':500,'text-field':'Coast path','text-font':['Noto Sans Italic'],'text-size':10.5,'text-max-angle':40,'text-padding':8},
      paint:{'text-color':WK.coast,'text-halo-color':C.band,'text-halo-width':1.6}},
     {id:'walk-stile',type:'circle',source:'walk',minzoom:15,filter:k('stile'),paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,3,18,5],'circle-color':WK.stile,'circle-stroke-color':C.band,'circle-stroke-width':1.5}},
     {id:'walk-stile-lbl',type:'symbol',source:'walk',minzoom:16.5,filter:k('stile'),layout:{'text-field':'Stile','text-font':['Noto Sans Italic'],'text-size':10,'text-offset':[0,1.1],'text-anchor':'top'},paint:{'text-color':WK.stile,'text-halo-color':C.band,'text-halo-width':1.4}})}
