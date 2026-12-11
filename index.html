@@ -106,6 +106,13 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 .yr i[data-v=lead]{background:var(--lead);color:#1d1600}.yr i[data-v=no]{background:var(--stripes);color:var(--ink);font-weight:700;text-shadow:0 0 3px var(--card),0 0 3px var(--card)}
 .yr i.cur{outline:2px solid var(--ink);outline-offset:1px}
 .warn{border-left:4px solid var(--lead);padding-left:10px}
+/* layers and key buttons on the map, like komoot's */
+.mapbtns{position:fixed;z-index:1000;right:10px;top:calc(max(6px,env(safe-area-inset-top)) + 140px);display:grid;gap:8px;justify-items:end}
+.mapbtns>button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--card);color:var(--ink);box-shadow:0 1px 6px rgb(0 0 0/.2)}
+.mapbtns>button svg{width:22px;height:22px}.mapbtns>button[aria-expanded=true]{outline:2px solid var(--ink)}
+.pop{grid-column:1;position:absolute;right:52px;top:0;width:min(290px,calc(100vw - 80px));max-height:60dvh;overflow:auto;background:var(--card);border-radius:14px;box-shadow:0 4px 18px rgb(0 0 0/.25);padding:12px 14px}
+#keyPop{top:52px}.pop[hidden]{display:none}.pop h3{margin:0 0 6px;font-size:16px}.pop p{margin:8px 0}
+.pop label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}.pop input{width:20px;height:20px;accent-color:var(--off);flex:none}
 /* tides: a small pill under the search, and a day curve in the sheet */
 .tidepill[hidden]{display:none}
 .tidepill{justify-self:start;display:flex;align-items:center;gap:6px;height:34px;border:0;border-radius:17px;padding:0 12px 0 10px;background:var(--card);box-shadow:0 1px 6px rgb(0 0 0/.2);font-size:14px;color:var(--ink);cursor:pointer}
@@ -156,6 +163,30 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
  <button class="tidepill" id="tidePill" hidden aria-controls="dTide"></button>
 </div>
 
+<div class="mapbtns" id="mapbtns">
+ <button id="layBtn" aria-label="Map layers" aria-expanded="false" aria-controls="layPop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></button>
+ <button id="keyBtn" aria-label="Key" aria-expanded="false" aria-controls="keyPop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h3M5 12h3M5 17h3"/><path d="M12 7h7M12 12h7M12 17h7"/></svg></button>
+ <div class="pop" id="layPop" hidden>
+  <h3>Show on the map</h3>
+  <label><input type="checkbox" data-l="tide" checked> Where the sea reaches</label>
+  <label><input type="checkbox" data-l="depth" checked> Sea depth lines</label>
+  <label><input type="checkbox" data-l="hw" checked> High tide line</label>
+  <label><input type="checkbox" data-l="parking" checked> Car parks</label>
+  <label><input type="checkbox" data-l="places" checked> Bus stops and ways onto the sand</label>
+  <label><input type="checkbox" data-l="hazards" checked> Hazards</label>
+ </div>
+ <div class="pop" id="keyPop" hidden>
+  <h3>Key</h3>
+  <p><i class="sw"></i><b>Off lead OK.</b> No lead rule, but your dog must be under control.</p>
+  <p><i class="sw" data-v="lead"></i><b>On lead.</b></p>
+  <p><i class="sw" data-v="no"></i><b>No dogs.</b> Assistance dogs are exempt.</p>
+  <p><i class="sw" data-v="prom"></i><b>On lead promenade.</b></p>
+  <p><i class="sw" data-v="unk"></i><b>Not confirmed.</b> Check the signs.</p>
+  <p><svg class="hz" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--card)" stroke="var(--line)"/><path d="M12 5 19.5 18h-15Z" fill="var(--ink)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="1.5"/><path d="M12 9.5v4" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.1" fill="var(--card)"/></svg><b>Hazard.</b> Tap it for details.</p>
+  <p class="small">P car park, bus stop, and steps, slipways or gates onto the sand show as you zoom in.</p>
+ </div>
+</div>
+
 <section class="sheet" id="sheet" aria-label="Beach rules">
  <div class="head" id="head">
   <button class="handle" id="handle" aria-label="Show more"></button>
@@ -167,14 +198,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
   <details id="dStretch"><summary>Stretches <span class="small" id="cnt"></span></summary><p class="small" id="none" hidden>No stretches in this part of the map. Search for a beach or tap the locate button.</p><ul class="zl" id="zl"></ul></details>
   <details id="dTide"><summary>Tides <span class="small" id="tideSum"></span></summary><div id="tideBox"><p class="small">Loading the tide times…</p></div></details>
   <details><summary>Coming up</summary><p class="small" style="margin:0 0 10px">The next rule changes after the time you picked. In a finished app, these would be alerts for your saved beaches.</p><ol id="next"></ol></details>
-  <details class="key"><summary>Key and sources</summary>
-   <p><i class="sw"></i><b>Off lead OK.</b> No lead rule, but your dog must be under control.</p>
-   <p><i class="sw" data-v="lead"></i><b>On lead.</b></p>
-   <p><i class="sw" data-v="no"></i><b>No dogs.</b> Assistance dogs are exempt.</p>
-   <p><i class="sw" data-v="prom"></i><b>On lead promenade.</b></p>
-   <p class="small">Zoom in near the beach to see car parks (P), bus stops and ways onto the sand (steps, slipways and gates).</p>
-   <p><i class="sw" data-v="unk"></i><b>Not confirmed.</b> We couldn’t find the council’s wording, so check the signs.</p>
-   <p><svg class="hz" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--card)" stroke="var(--line)"/><path d="M12 5 19.5 18h-15Z" fill="var(--ink)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="1.5"/><path d="M12 9.5v4" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.1" fill="var(--card)"/></svg><b>Hazard.</b> Tap one to see the risk and where the warning comes from.</p>
+  <details class="key"><summary>Sources</summary>
    <p class="small">Rules from the North Somerset Council and Somerset Council websites, checked <span id="checked">6 Dec 2026</span>. Beach shapes and the map from OpenStreetMap, drawn with Protomaps; where one stretch ends and the next begins is approximate. The tide goes out a long way on this coast and the mud is dangerous, so stay on firm sand. Signs on the beach always win.</p>
   </details>
  </div>
@@ -458,9 +482,9 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  const base=new URL('.',location.href).href,dark=matchMedia('(prefers-color-scheme:dark)').matches;
  const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
  /* "Seaside" style (map-style/seaside-style-spec.md): quiet inland, bright coastal band, sand and rule colours on top */
- const C=dark?{sea:'#102027',land:'#181d1b',band:'#232a27',mud:'#2e2c22',dots:'#4a4533',sand:'#4b4128',coast:'#4d7480',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#86aeb8',depth:'#86aeb8',
+ const C=dark?{sea:'#12302f',land:'#181d1b',band:'#232a27',mud:'#2e2c22',dots:'#4a4533',sand:'#4b4128',coast:'#2d5a58',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#8fc2bd',depth:'#5b9a96',
    off:'#2bbf9e',lead:'#f2b33d',no:'#ff6655',unk:'#b598ff',major:'#5b6661',majorCase:'#1b201e',minor:'#47514c',minorCase:'#1b201e',path:'#5a5444',green:'#18221c',wood:'#18221c',bld:'#2c3431'}
-  :{sea:'#cfdfe2',land:'#f1eee6',band:'#fdfaf2',mud:'#ece3cf',dots:'#d6c7a4',sand:'#f5d996',coast:'#5f8590',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#3f6a76',depth:'#28404d',
+  :{sea:'#b7dbd8',land:'#f1eee6',band:'#fdfaf2',mud:'#ece3cf',dots:'#d6c7a4',sand:'#f5d996',coast:'#f4fbfa',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#2f6a69',depth:'#4f8d8b',
    off:'#0e8a73',lead:'#e3a008',no:'#d7392b',unk:'#7a4fd0',major:'#d6d2c8',majorCase:'#c9c4b8',minor:'#fbf9f3',minorCase:'#e3ddcf',path:'#d9cfba',green:'#e6eadb',wood:'#dfe6d3',bld:'#e6e1d6'};
  const flavor={...basemaps.namedFlavor(dark?'dark':'light'),
   background:C.sea,water:C.sea,earth:C.land,sand:C.sand,beach:C.sand,pier:C.pier,glacier:C.land,
@@ -553,7 +577,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   /* 7. car parks, bus stops and ways onto the sand: small grey-blue icons, near the coast, zoomed in */
   if(D.places){src.places={type:'geojson',data:D.places};
    const ic={'icon-image':['match',['get','k'],'parking','i-parking','bus','i-bus','i-access'],'icon-size':['interpolate',['linear'],['zoom'],14,.75,17,1],'icon-padding':1};
-   mid.push({id:'places',type:'symbol',source:'places',minzoom:14,filter:['!=',['get','k'],'access'],layout:ic},
+   mid.push({id:'parking',type:'symbol',source:'places',minzoom:12,filter:['==',['get','k'],'parking'],layout:{...ic,'icon-size':['interpolate',['linear'],['zoom'],12,.6,14,.75,17,1]}},
+    {id:'places',type:'symbol',source:'places',minzoom:14,filter:['all',['!=',['get','k'],'access'],['!=',['get','k'],'parking']],layout:ic},
     {id:'access',type:'symbol',source:'places',minzoom:15,filter:['==',['get','k'],'access'],layout:{...ic,'icon-allow-overlap':true}})}
   /* 8. hazard markers */
   if(D.hazards){src.hazards={type:'geojson',data:{type:'FeatureCollection',features:Object.entries(D.hazards).filter(([k])=>H[k]).map(([k,c])=>({type:'Feature',properties:{id:k},geometry:{type:'Point',coordinates:c}}))}};
@@ -566,7 +591,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    {id:'me',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#2a6fdb','circle-stroke-color':'#fff','circle-stroke-width':2.5}});
   /* icons (car parks, bus stops, access points, hazards) go on top of everything except the location dot,
      which also gives them first place over the base map's labels when space is tight */
-  const iconL=['places','access','hazards'].filter(id=>at(id)>=0).map(id=>L.splice(at(id),1)[0]);
+  const iconL=['parking','places','access','hazards'].filter(id=>at(id)>=0).map(id=>L.splice(at(id),1)[0]);
   L.splice(at('me'),0,...iconL);
   map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
    style:{version:8,glyphs:base+'fonts/{fontstack}/{range}.pbf',sprite:base+'sprites/'+(dark?'dark':'light'),sources:src,layers:L}});
@@ -625,6 +650,16 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
     VW[id]=Math.min(dx,dy)>0||(dx>0&&z[0][1]===z[1][1])||(dy>0&&z[0][0]===z[1][0])?Math.max(dx,dy):0}
    $('cnt').textContent=n===ids.length?ids.length:`${n} in view`;$('none').hidden=n>0;answer()};
   map.on('moveend',inView);
+  /* layers and key buttons */
+  {const GR={tide:['tide-fill','tide-edge','tide-lbl','low-top'],depth:(D.depth||[]).flatMap((d,i)=>['depth'+i,'depth'+i+'-lbl']),hw:['hw-case','hw','hw-lbl'],parking:['parking'],places:['places','access'],hazards:['hazards']};
+   let off=[];try{off=JSON.parse(localStorage.getItem('layersOff')||'[]')}catch(e){}
+   const apply=()=>{for(const [k,ids] of Object.entries(GR))for(const id of ids)if(map.getLayer(id))map.setLayoutProperty(id,'visibility',off.includes(k)?'none':'visible')};
+   document.querySelectorAll('#layPop input').forEach(c=>{c.checked=!off.includes(c.dataset.l);
+    c.addEventListener('change',()=>{off=off.filter(k=>k!==c.dataset.l);if(!c.checked)off.push(c.dataset.l);try{localStorage.setItem('layersOff',JSON.stringify(off))}catch(e){}apply()})});
+   apply();
+   const pops=[['layBtn','layPop'],['keyBtn','keyPop']],closeAll=()=>pops.forEach(([b,p])=>{$(p).hidden=true;$(b).setAttribute('aria-expanded','false')});
+   pops.forEach(([b,p])=>$(b).addEventListener('click',e=>{e.stopPropagation();const open=$(p).hidden;closeAll();$(p).hidden=!open;$(b).setAttribute('aria-expanded',String(open))}));
+   map.on('click',closeAll);map.on('movestart',closeAll);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()})}
   map.fitBounds(all,{padding:padFor(false),duration:0});
   /* coming back from a light/dark switch: put the map where it was */
   try{const v=JSON.parse(sessionStorage.getItem('view')||'null');sessionStorage.setItem('view','null');if(v)map.jumpTo({center:v.c,zoom:v.z})}catch(e){}
