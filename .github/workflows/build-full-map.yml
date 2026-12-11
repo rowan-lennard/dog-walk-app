@@ -1,0 +1,42 @@
+name: Build full Somerset map
+# Cuts the whole of Somerset at zoom 15 (about 112 MB). It is too big for git, so the file
+# goes to Cloudflare R2. Run it by hand: Actions > Build full Somerset map > Run workflow.
+# It always saves the file as a downloadable artifact. If the repo secrets R2_ACCOUNT_ID,
+# R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY exist, it also uploads to the dog-walk-maps bucket.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pmtiles tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' --output pmtiles.tgz
+          tar xzf pmtiles.tgz pmtiles
+      - name: Cut all of Somerset
+        run: |
+          key=$(curl -sS --fail --retry 3 https://build-metadata.protomaps.dev/builds.json | jq -r 'map(.key) | sort | last')
+          test -n "$key" && test "$key" != null
+          echo "Using $key"
+          ./pmtiles extract "https://build.protomaps.com/$key" somerset.pmtiles --bbox="-3.85,50.82,-2.24,51.55" --maxzoom=15
+          ls -l somerset.pmtiles
+          ./pmtiles show somerset.pmtiles | head -20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: somerset-pmtiles
+          path: somerset.pmtiles
+          retention-days: 14
+      - name: Upload to R2 (only if the secrets are set)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$R2_ACCOUNT_ID" ]; then echo "No R2 secrets set, skipping upload."; exit 0; fi
+          aws s3 cp somerset.pmtiles s3://dog-walk-maps/somerset.pmtiles \
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --region auto

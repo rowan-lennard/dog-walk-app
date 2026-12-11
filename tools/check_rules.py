@@ -48,11 +48,14 @@ def common(where, e):
 for k, z in zones.items():
     w = f'zones.{k}'
     common(w, z)
-    if z.get('default') not in DOGS:
+    if not isinstance(z.get('confirmed'), bool):
+        err(w, 'confirmed must be true or false')
+    if z.get('confirmed') is False:
+        # shown with violet stripes and this text only; any default or times are never shown
+        if not z.get('text', '').startswith('Not confirmed'):
+            err(w, 'an unconfirmed stretch needs text starting "Not confirmed"')
+    elif z.get('default') not in DOGS:
         err(w, f'default must be one of {sorted(DOGS)}')
-    # the map has no "not confirmed" look for beach stretches yet, so it can only show confirmed ones
-    if z.get('confirmed') is not True:
-        err(w, 'only confirmed rules can be shown on a beach stretch for now')
     for i, t in enumerate(z.get('times', [])):
         if t.get('dogs') not in DOGS:
             err(f'{w}.times[{i}]', 'dogs must be off, lead or no')
