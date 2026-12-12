@@ -5,7 +5,7 @@ cloud sandbox, so it runs in a GitHub Action). Usage: fetch_routes.py [overpass.
 import json, sys, urllib.parse, urllib.request
 BBOX = "51.10,-3.40,51.52,-2.60"
 Q = """[out:json][timeout:120];
-rel["type"="route"]["route"~"^(hiking|foot)$"]["network"~"^(iwn|nwn|rwn|lwn)$"]["name"](%s);
+rel["type"="route"]["route"~"^(hiking|foot|walking)$"](%s);
 out geom(%s) tags;""" % (BBOX, BBOX)
 def get():
     if len(sys.argv) > 1: return json.load(open(sys.argv[1]))
@@ -18,10 +18,12 @@ def get():
             return d
         except Exception as e: print("overpass failed", url, e); time.sleep(20)
     sys.exit("no answer from Overpass")
+import collections
+els = get().get("elements", []); print(len(els), "walking route relations; networks:", dict(collections.Counter(e.get("tags", {}).get("network") for e in els)))
 feats = []
-for e in get().get("elements", []):
+for e in els:
     t = e.get("tags", {}); name = t.get("name", "")
-    if not name or "coast path" in name.lower(): continue
+    if not name or "coast path" in name.lower() or t.get("network") not in ("iwn", "nwn", "rwn", "lwn"): continue
     lines = [[[round(p["lon"], 5), round(p["lat"], 5)] for p in m["geometry"]] for m in e.get("members", []) if m.get("type") == "way" and m.get("geometry") and len(m["geometry"]) > 1]
     if lines: feats.append({"type": "Feature", "properties": {"n": name, "net": t.get("network")}, "geometry": {"type": "MultiLineString", "coordinates": lines}})
 json.dump({"type": "FeatureCollection", "features": feats}, open("data/routes.json", "w"), separators=(",", ":"))
