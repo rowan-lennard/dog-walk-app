@@ -524,7 +524,11 @@ const answer0=()=>{const d=pick(),big=$('ans'),sub=$('ansSub'),wh=$('ansWhere');
  const s=PIN?{p:PIN,w:'pin'}:ME?{p:ME,w:'me'}:null;
  if(!s||!ids.some(id=>G[id]))return hint();
  const h=hitAt(s.p,s.w==='me');
- if(!h){if(s.w!=='pin')return hint();setWhere('pin');HL=[];big.dataset.v='';big.textContent='No beach at this pin';sub.textContent='Tap a beach, or search for one, to see its rule.';return}
+ if(!h){if(s.w!=='pin')return hint();setWhere('pin');HL=[];big.dataset.v='';
+  let near=null,nd=Infinity;for(const id of ids)if(G[id])for(const c of ring(G[id])){const k=dist(s.p,c);if(k<nd){nd=k;near=id}}
+  if(near==null||nd>15){big.textContent='No beach at this pin';sub.textContent='Tap a beach, or search for one, to see its rule.';return}
+  const v=st(Z[near],d),t=nextChange(Z[near],d),w=HEAD[v],km=nd<1?Math.max(10,Math.round(nd*100)*10)+' m':nd<10?nd.toFixed(1)+' km':Math.round(nd)+' km';
+  big.textContent='Nearest beach: '+Z[near].name+', '+km;sub.textContent=(v==='unk'?'Rule not confirmed there':w[0].toUpperCase()+w.slice(1)+' there')+(t?until(t,d):'')+'.';return}
  setWhere(s.w);
  if(h.x&&RULES.zones[h.id].reach!=='low'){HL=[];big.dataset.v='unk';big.textContent='Rule not confirmed here';sub.textContent='Lower ground the tide uncovers, below '+Z[h.id].name+'. The council’s rule names “the beach”, so we can’t say it reaches this far out. Check the signs.';return}
  answerFor([h.id],d)};
