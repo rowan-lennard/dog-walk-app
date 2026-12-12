@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch named routes from OpenStreetMap
-        run: python3 tools/fetch_routes.py
+        run: python3 tools/fetch_routes.py || echo "Overpass did not answer; keeping the existing routes file"
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
