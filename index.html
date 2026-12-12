@@ -270,6 +270,14 @@ const showHW=()=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;
  <p>${HWTXT[1]}</p><p class="small">From the OpenStreetMap coastline, which marks mean high water at spring tides. A guide only: check the tide times before you go.</p>
  <p class="small">Source: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and <a href="https://wiki.openstreetmap.org/wiki/Coastline">how OSM maps the coastline</a>. Checked 10 Dec 2026.</p>`;
  $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
+/* open access land: what it is and the dog rules that come with it (GOV.UK) */
+const showAccess=()=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;
+ one.innerHTML=`<div class="one-top"><div><h2>Open access land</h2><p class="small" style="margin:4px 0 10px">Public access on foot</p></div><button class="x" id="close" aria-label="Close">×</button></div>
+ <span class="badge" data-v="lead">On lead 1 Mar to 31 Jul</span>
+ <p>On open access land your dog must be on a lead of no more than 2 m between 1 March and 31 July, to protect ground-nesting birds, and at all times around livestock. Next to the England Coast Path, keep your dog under close control.</p>
+ <p class="small">These rules don't apply on public rights of way, and there may be other local or seasonal restrictions, so look out for signs. The green area is a guide from Natural England's map, not a boundary you can rely on.</p>
+ <p class="small">Source: <a href="https://www.gov.uk/right-of-way-open-access-land/use-your-right-to-roam">GOV.UK: Use your right to roam</a> and Natural England's <a href="https://www.data.gov.uk/dataset/05fa192a-06ba-4b2b-b98c-5b6bec5ff638/crow-act-2000-access-layer2">CRoW Act 2000 access layer</a>. Checked 12 Dec 2026.</p>`;
+ $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 const DTXT={0:['Lowest tide line','Where the sand and mud end at the very lowest tides. Past this line there is always some water.'],
  2:['About 2 m deep at the lowest tides','At the lowest tides of the year the water here is about 2 m deep, enough for a dog to be swimming.'],
  5:['About 5 m deep at the lowest tides','At the lowest tides of the year the water here is about 5 m deep.']};
@@ -491,7 +499,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  /* Full Somerset map lives on Cloudflare R2 (public, CORS set to this site). If it can't be reached with range requests, fall back to the smaller file in this repo. */
  const R2='https://pub-09fce51cc8e04ccf990d965c6cddd9f9.r2.dev/somerset.pmtiles';
  const pmURL=fetch(R2,{headers:{Range:'bytes=0-15'}}).then(r=>r.status===206?R2:null).catch(()=>null).then(u=>'pmtiles://'+(u||base+'data/somerset.pmtiles'));
- const ready=Promise.all([fetch('data/zones.json').then(r=>r.json()),pmURL,fetch('data/walk.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/coast.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,pmU,W,CP])=>{
+ const ready=Promise.all([fetch('data/zones.json').then(r=>r.json()),pmURL,fetch('data/walk.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/coast.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/access.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,pmU,W,CP,AC])=>{
   const L=basemaps.layers('pm',flavor,{lang:'en'}),at=id=>L.findIndex(l=>l.id===id);
   const piers=L.filter(l=>l.id==='landuse_pier'||l.id==='roads_pier');for(const l of piers)L.splice(at(l.id),1);
   const src={pm:{type:'vector',url:pmU,attribution:'<a href="https://protomaps.com">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
@@ -583,7 +591,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   /* walkers' layers (data/walk.json, built from OpenStreetMap by tools/build_walk.py): dunes, public rights of way, the coast path, stiles.
      Ids start with "walk-", and WALK_GROUPS lists them by group so the layers button can switch each group on and off. */
   const WK=dark?{path:'#cfc6b4',coast:'#f6e3c4',glow:'#f27ab0',margin:'#4f8a5c',case:'#181d1b',dune:'#3d3b27',res:'#7fb08a',stile:'#f0c27f'}:{path:'#4a3f33',coast:'#3a2b1d',glow:'#f0679f',margin:'#6b9a62',case:'#fdfaf2',dune:'#ece4b8',res:'#4f8a5c',stile:'#7a4a1c'};
-  window.WALK_GROUPS={dunes:['walk-dune','walk-dune-lbl','walk-reserve'],access:['walk-margin','walk-margin-line'],paths:['walk-prow','walk-coast-glow','walk-coast','walk-coast-lbl'],stiles:['walk-stile','walk-stile-lbl']};
+  window.WALK_GROUPS={dunes:['walk-dune','walk-dune-lbl','walk-reserve'],access:['walk-access','walk-access-line','walk-margin','walk-margin-line'],paths:['walk-prow','walk-coast-glow','walk-coast','walk-coast-lbl'],stiles:['walk-stile','walk-stile-lbl']};
   /* official England Coast Path and coastal margin (Natural England, OGL; data/coast.json from tools/fetch_coast.py). When present they replace OSM's patchy coast path. */
   const ecp=CP&&CP.features.some(f=>f.properties.k==='ecp');
   if(CP){src.coastp={type:'geojson',data:CP,attribution:'Coast path and access land © <a href="https://www.data.gov.uk/dataset/national-trails-england3">Natural England</a> (OGL)'}}
@@ -594,7 +602,10 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
      paint:{'text-color':WK.coast,'text-halo-color':C.band,'text-halo-width':1.6}};
    coastTop.push({id:'walk-coast-glow',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.glow,'line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],10,5,14,9,17,16]}});
    coastTop.push({id:'walk-coast',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.coast,'line-width':['interpolate',['linear'],['zoom'],10,.9,14,1.3,17,2]}});
+   if(AC)src.accessland={type:'geojson',data:AC,attribution:'Open access land © <a href="https://www.data.gov.uk/dataset/05fa192a-06ba-4b2b-b98c-5b6bec5ff638/crow-act-2000-access-layer2">Natural England</a> (OGL)'};
    mid.unshift(
+    ...(AC?[{id:'walk-access',type:'fill',source:'accessland',minzoom:10,paint:{'fill-color':WK.margin,'fill-opacity':.14}},
+     {id:'walk-access-line',type:'line',source:'accessland',minzoom:10,layout:round,paint:{'line-color':WK.margin,'line-width':1,'line-dasharray':[2,2],'line-opacity':.7}}]:[]),
     ...(CP?[{id:'walk-margin',type:'fill',source:'coastp',minzoom:11,filter:k('margin'),paint:{'fill-color':WK.margin,'fill-opacity':.14}},
      {id:'walk-margin-line',type:'line',source:'coastp',minzoom:11,filter:k('margin'),layout:round,paint:{'line-color':WK.margin,'line-width':1,'line-dasharray':[2,2],'line-opacity':.7}}]:[]),
     {id:'walk-dune',type:'fill',source:'walk',minzoom:11,filter:k('dune'),paint:{'fill-color':WK.dune,'fill-opacity':.85}},
@@ -660,7 +671,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    const hz=hl.length&&map.queryRenderedFeatures([[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]],{layers:hl})[0];if(hz)return showHaz(hz.properties.id);
    if(pr)return showProm(pr.properties.id);const f=map.queryRenderedFeatures(bx,{layers:zl})[0];if(f)return select(f.properties.id);
    const dp=dl.length&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:dl})[0];if(dp)return showDepth(dp.properties.m);
-   const hw=map.getLayer('hw')&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['hw']})[0];if(hw)return showHW();select(null)});
+   const hw=map.getLayer('hw')&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['hw']})[0];if(hw)return showHW();
+   const ac=['walk-access','walk-margin'].filter(i=>map.getLayer(i));if(ac.length&&map.queryRenderedFeatures(e.point,{layers:ac})[0])return showAccess();select(null)});
   map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:[...zl,...pl,...hl,...dl]}).length?'pointer':''});
   const inView=()=>{const b=map.getBounds();let n=0;
    for(const id of ids){const z=BB[id],on=!!z&&z[0][0]<=b.getEast()&&z[1][0]>=b.getWest()&&z[0][1]<=b.getNorth()&&z[1][1]>=b.getSouth();n+=on;if(on)VIS.add(id);else VIS.delete(id);document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
