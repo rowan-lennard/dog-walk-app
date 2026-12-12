@@ -1,7 +1,7 @@
 name: Fetch open access land
 on:
   push:
-    paths: ['tools/fetch_access.py', '.github/workflows/fetch-access.yml']
+    paths: ['tools/fetch_access.py', 'tools/fetch_access_names.py', '.github/workflows/fetch-access.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,10 +14,16 @@ jobs:
         run: |
           python3 tools/fetch_access.py
           ls -la data/access.json
+      - name: Name the areas from OpenStreetMap
+        run: |
+          pip install -q shapely
+          python3 tools/fetch_access_names.py || echo "names step failed, carrying on without names"
+          ls -la data/access-names.json || true
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add data/access.json
+          git add data/access-names.json 2>/dev/null || true
           git commit -m "Update open access land (Natural England)" || echo "No changes"
           git push
