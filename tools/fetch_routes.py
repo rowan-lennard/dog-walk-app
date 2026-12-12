@@ -20,6 +20,7 @@ def get():
     sys.exit("no answer from Overpass")
 import collections
 els = get().get("elements", []); print(len(els), "walking route relations; networks:", dict(collections.Counter(e.get("tags", {}).get("network") for e in els)))
+for e in els[:6]: print(' sample', e.get('tags',{}).get('name'), e.get('tags',{}).get('network'), len(e.get('members',[])), [list(m.keys()) for m in e.get('members',[])[:1]])
 feats = []
 for e in els:
     t = e.get("tags", {}); name = t.get("name", "")
