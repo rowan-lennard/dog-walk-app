@@ -6,7 +6,7 @@ import json, sys, urllib.parse, urllib.request
 BBOX = "51.10,-3.40,51.52,-2.60"
 Q = """[out:json][timeout:120];
 rel["type"="route"]["route"~"^(hiking|foot|walking)$"](%s);
-out geom tags;""" % BBOX
+out geom;""" % BBOX
 def get():
     if len(sys.argv) > 1: return json.load(open(sys.argv[1]))
     import time
