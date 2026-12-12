@@ -5,7 +5,7 @@ cloud sandbox, so it runs in a GitHub Action). Usage: fetch_routes.py [overpass.
 import json, sys, urllib.parse, urllib.request
 BBOX = "51.10,-3.40,51.52,-2.60"
 Q = """[out:json][timeout:120];
-rel["type"="route"]["route"~"^(hiking|foot)$"]["network"~"^(iwn|nwn|rwn)$"]["name"](%s);
+rel["type"="route"]["route"~"^(hiking|foot)$"]["network"~"^(iwn|nwn|rwn|lwn)$"]["name"](%s);
 out geom(%s) tags;""" % (BBOX, BBOX)
 def get():
     if len(sys.argv) > 1: return json.load(open(sys.argv[1]))
@@ -13,7 +13,9 @@ def get():
     for url in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter") * 2:
         try:
             req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": Q}).encode(), headers={"User-Agent": "dog-walk-app (github.com/rowan-lennard/dog-walk-app)"})
-            return json.load(urllib.request.urlopen(req, timeout=240))
+            d = json.load(urllib.request.urlopen(req, timeout=240))
+            if d.get('remark') and not d.get('elements'): raise RuntimeError(d['remark'])
+            return d
         except Exception as e: print("overpass failed", url, e); time.sleep(20)
     sys.exit("no answer from Overpass")
 feats = []
