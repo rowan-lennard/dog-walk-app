@@ -1,0 +1,26 @@
+name: Fetch walkers' layers
+on:
+  push:
+    paths: ['tools/query-walk.overpassql', 'tools/build_walk.py', '.github/workflows/fetch-walk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Query Overpass
+        run: |
+          curl -sS --fail --retry 3 --retry-delay 30 -A "dog-walk-app (github.com/rowan-lennard/dog-walk-app)" \
+            --data-urlencode "data@tools/query-walk.overpassql" https://overpass-api.de/api/interpreter -o /tmp/walk-raw.json
+          ls -la /tmp/walk-raw.json
+      - name: Build data/walk.json
+        run: python3 tools/build_walk.py /tmp/walk-raw.json data/walk.json && ls -la data/walk.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/walk.json
+          git commit -m "Update walkers' layers (paths, stiles, dunes)" || echo "No changes"
+          git push
