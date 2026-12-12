@@ -60,11 +60,17 @@ for i, k in enumerate(order):
     top = Z[k].bounds[3] + 400 if i == 0 else min(Z[k].bounds[3] + 400, (Z[order[i - 1]].bounds[1] + Z[k].bounds[3]) / 2)
     bot = Z[k].bounds[1] - 400 if i == len(order) - 1 else max(Z[k].bounds[1] - 400, (Z[k].bounds[1] + Z[order[i + 1]].bounds[3]) / 2)
     bands[k] = (bot, top)
+LOW0 = next((unary_union([transform(to_m, l) for l in getattr(shape(d['geom']), 'geoms', [shape(d['geom'])])]) for d in res.get('depth', []) if d['m'] == 0), None)
 ext = {}
 for k, (bot, top) in bands.items():
     if k == 'marine': continue  # the lake has its own water
     minx, miny, maxx, maxy = inter.bounds
     area = inter.intersection(box(minx - 10, bot, maxx + 10, top))
+    # the map's 'Lowest tide' line is EMODnet's 0 m depth line, which sits nearer the shore than the sea edge in the tide
+    # data. Stop at it: cut along it and keep the pieces on the shore side (near the stretch itself).
+    if LOW0 is not None and not area.is_empty:
+        cut = area.difference(LOW0.buffer(3))
+        area = unary_union([p for p in getattr(cut, 'geoms', [cut]) if p.distance(Z[k]) < 60])
     keep = [p for p in getattr(area, 'geoms', [area]) if p.geom_type == 'Polygon' and p.area > 3000]
     if not keep: continue
     g = unary_union(keep).simplify(8)
@@ -90,8 +96,4 @@ for k, g in Z.items():
     labels[k] = [[round(v, 5) for v in to_ll(p.x, p.y)] for p in pts]
 res['labels'] = labels
 print({k: len(v) for k, v in labels.items()})
-# the 'Lowest tide' line drawn on the map = the edge of the sea at the lowest level, so it matches the zones
-for d in res.get('depth', []):
-    if d['m'] == 0:
-        d['geom'] = tide['edges'][0]
 json.dump(res, open(zp, 'w'), separators=(',', ':'))
