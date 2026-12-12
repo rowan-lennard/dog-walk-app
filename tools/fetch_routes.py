@@ -24,7 +24,7 @@ for e in els[:6]: print(' sample', e.get('tags',{}).get('name'), e.get('tags',{}
 feats = []
 for e in els:
     t = e.get("tags", {}); name = t.get("name", "")
-    if not name or "coast path" in name.lower() or t.get("network") not in ("iwn", "nwn", "rwn", "lwn"): continue
+    if not name or "coast path" in name.lower() or t.get("network") not in ("iwn", "nwn", "rwn"): continue
     lines = [[[round(p["lon"], 5), round(p["lat"], 5)] for p in m["geometry"]] for m in e.get("members", []) if m.get("type") == "way" and m.get("geometry") and len(m["geometry"]) > 1]
     if lines: feats.append({"type": "Feature", "properties": {"n": name, "net": t.get("network")}, "geometry": {"type": "MultiLineString", "coordinates": lines}})
 json.dump({"type": "FeatureCollection", "features": feats}, open("data/routes.json", "w"), separators=(",", ":"))
