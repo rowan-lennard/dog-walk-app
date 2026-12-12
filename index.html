@@ -6,6 +6,11 @@
 <title>Dog beach map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,700,100,1;1,9..144,600,100,1&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f1eee6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#181d1b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Walkies">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
 :root{color-scheme:light dark;--nav:calc(60px + env(safe-area-inset-bottom));--bg:light-dark(#f1eee6,#181d1b);--ink:light-dark(#1d2623,#eef1ec);--mute:light-dark(#56605d,#a8b2ad);--line:light-dark(#e4dccb,#343c39);--card:light-dark(#fffdf7,#1c2321);--off:light-dark(#0e8a73,#2bbf9e);--lead:light-dark(#e3a008,#f2b33d);--no:light-dark(#d7392b,#ff6655);--unk:light-dark(#7a4fd0,#b598ff);--on-off:light-dark(#fff,#0b1a16);--sea-ink:light-dark(#2f6170,#86aeb8);--stripes:repeating-linear-gradient(45deg,var(--no) 0 3px,color-mix(in srgb,var(--no) 18%,transparent) 3px 7px);--unkstripes:repeating-linear-gradient(-45deg,var(--unk) 0 3px,color-mix(in srgb,var(--unk) 18%,transparent) 3px 7px);--peek:142px}
@@ -115,7 +120,9 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 /* layers and key buttons on the map, like komoot's */
 .mapbtns{position:fixed;z-index:1000;right:10px;top:calc(max(6px,env(safe-area-inset-top)) + 140px);display:grid;gap:8px;justify-items:end}
 .mapbtns>button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--card);color:var(--ink);box-shadow:0 1px 6px rgb(0 0 0/.2)}
-.mapbtns>button svg{width:22px;height:22px}.mapbtns>button[aria-expanded=true]{outline:2px solid var(--ink)}
+.mapbtns>button svg{width:22px;height:22px}.mapbtns>button[hidden]{display:none}#compass{position:absolute;right:54px;top:0}#compass svg{transition:transform .08s linear}
+.maplibregl-ctrl-scale{margin:0 0 4px 8px!important;background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--mute);border-color:var(--mute);font-size:10px;line-height:1.2;padding:0 5px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}.acts>*{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);font-size:15px;font-weight:700}.acts svg{width:18px;height:18px}.acts+.small{margin:2px 0 0}.mapbtns>button[aria-expanded=true]{outline:2px solid var(--ink)}
 .pop{grid-column:1;position:absolute;right:52px;top:0;width:min(290px,calc(100vw - 80px));max-height:60dvh;overflow:auto;background:var(--card);border-radius:14px;box-shadow:0 4px 18px rgb(0 0 0/.25);padding:12px 14px}
 .mapbtns:has(.pop:not([hidden])){z-index:1002}
 #layPop{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:72dvh;border-radius:18px 18px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgb(0 0 0/.25)}
@@ -195,6 +202,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 <div class="mapbtns" id="mapbtns">
  <button id="layBtn" aria-label="Map layers" aria-expanded="false" aria-controls="layPop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></button>
  <button id="keyBtn" aria-label="Key" aria-expanded="false" aria-controls="keyPop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h3M5 12h3M5 17h3"/><path d="M12 7h7M12 12h7M12 17h7"/></svg></button>
+ <button id="compass" aria-label="Turn the map back to face north" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 17 12H7z" fill="#d7392b"/><path d="M12 21.5 7 12h10z" fill="currentColor" opacity=".5"/></svg></button>
  <div class="pop" id="layPop" hidden role="dialog" aria-label="Map layers"></div>
  <div class="pop" id="keyPop" hidden>
   <h3>Key</h3>
@@ -350,12 +358,26 @@ addEventListener('resize',()=>setSnap(snap));wide.addEventListener('change',()=>
 $('zl').innerHTML=ids.map(id=>`<li><button data-z="${id}"><i></i><span><b>${Z[id].name}</b><span class="km" data-k="${id}">${Z[id].span}</span></span><em class="st" data-s="${id}"></em></button></li>`).join('');
 $('cnt').textContent=ids.length;
 
+/* share a link to a stretch, and hand directions to Google or Apple Maps (nearest car park or way onto the sand; we do no routing ourselves) */
+let PL=null;
+const shareURL=id=>location.origin+location.pathname+'#'+id;
+const isApple=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const goal=id=>{let best=null,bd=Infinity;const vs=ring(G[id]);
+ for(const f of (PL&&PL.features)||[]){if(f.properties.k!=='parking'&&f.properties.k!=='access')continue;const c=f.geometry.coordinates;let m=Infinity;for(const v of vs){const k=dist(c,v);if(k<m)m=k}
+  if(m<bd){bd=m;best={c,k:f.properties.k,n:f.properties.n}}}
+ if(best&&bd<2)return best;
+ const b=BB[id],mid=[(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2],v=vs.reduce((a,p)=>dist(mid,p)<dist(mid,a)?p:a);return {c:v,k:'beach'}};
+const dirHref=g=>isApple()?`https://maps.apple.com/?daddr=${g.c[1]},${g.c[0]}&dirflg=d`:`https://www.google.com/maps/dir/?api=1&destination=${g.c[1]},${g.c[0]}&travelmode=driving`;
+const actions=id=>{if(!G[id])return '';const g=goal(id);
+ return `<div class="acts"><button type="button" data-act="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</button><a href="${dirHref(g)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Directions</a></div>
+ <p class="small">Directions go to ${g.k==='parking'?'the nearest car park':g.k==='access'?'the nearest way onto the sand':'the beach'}, in your maps app.</p>`};
 const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null,i=ids.indexOf(id);
  one.innerHTML=`<div class="one-top"><div><h2>${z.name}</h2><p class="small" style="margin:4px 0 10px">${z.span}${z.km?` · about ${z.km} km`:''}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  <span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hm(d)}</span>
  <p>${desc(z)}</p>${(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
  ${v==='unk'?'':`<details class="more"><summary>Rules through the year</summary><div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
  <p class="small" style="margin:0">Each month at noon</p></details>`}
+ ${actions(id)}
  ${tideCard(id,d)}
  ${z.notes?`<details class="more"><summary>More about this stretch</summary><ul>${z.notes.map(n=>`<li>${n}</li>`).join('')}</ul></details>`:''}
  <details class="more"><summary>Where this comes from</summary>${srcLine(z.src,z.checked)}</details>
@@ -403,7 +425,11 @@ const showProm=k=>{const p=P[k];sel=null;paint();
  $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 const select=(id,fly)=>{sel=id;
  one.hidden=!id;if(id){$('msg').hidden=true;showOne(id);if(snap===0)setSnap(1);body.scrollTop=0}
- paint();if(id&&fly)fit(BB[id],true,15)};
+ paint();if(id&&fly)fit(BB[id],true,15);
+ try{history.replaceState(null,'',id?'#'+id:location.pathname+location.search)}catch(e){}};
+one.addEventListener('click',e=>{const b=e.target.closest('[data-act=share]');if(!b||!sel)return;const z=Z[sel],u=shareURL(sel);
+ if(navigator.share)navigator.share({title:z.name+': dog rules',text:z.name+': where dogs can go, and when.',url:u}).catch(()=>{});
+ else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>{b.lastChild.textContent='Link copied'},()=>{})});
 const step=k=>{const i=ids.indexOf(sel)+k;if(sel&&i>=0&&i<ids.length)select(ids[i],true)};
 one.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!b.disabled)step(+b.dataset.step)});
 /* swipe the stretch card left or right to move along the coast */
@@ -792,12 +818,14 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   if(coastLbl)L.splice(at('me'),0,...coastTop,coastLbl);
   const iconL=['parking','places','hazards'].filter(id=>at(id)>=0).map(id=>L.splice(at(id),1)[0]);
   L.splice(at('me'),0,...iconL);
-  map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
+  PL=D.places||null;
+  map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:true,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
    style:{version:8,glyphs:base+'fonts/{fontstack}/{range}.pbf',sprite:base+'sprites/'+(dark?'dark':'light'),sources:src,layers:L}});
-  map.touchZoomRotate.disableRotation();
+  map.touchZoomRotate.enableRotation();
   /* attribution: shown when the map opens, then folded into the faint "i" after 5 seconds or the first move (OSMF attribution guidelines) */
   map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');
   const fold=()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open')}};
+  map.addControl(new maplibregl.ScaleControl({maxWidth:90,unit:'metric'}),'bottom-left');
   setTimeout(fold,5000);map.on('movestart',e=>{if(e.originalEvent)fold()});
   if(wide.matches)map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
   map.on('styleimagemissing',e=>{if(!map.hasImage(e.id))map.addImage(e.id,{width:1,height:1,data:new Uint8Array(4)})});
@@ -856,10 +884,16 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
     VW[id]=Math.min(dx,dy)>0||(dx>0&&z[0][1]===z[1][1])||(dy>0&&z[0][0]===z[1][0])?Math.max(dx,dy):0}
    $('cnt').textContent=n===ids.length?ids.length:`${n} in view`;$('none').hidden=n>0;answer()};
   map.on('moveend',inView);
+  /* compass: only when the map is turned; tap to face north again */
+  {const cb=$('compass'),tick=()=>{const b=map.getBearing();cb.hidden=Math.abs(b)<1;cb.firstElementChild.style.transform=`rotate(${-b}deg)`};
+   map.on('rotate',tick);tick();cb.onclick=()=>map.easeTo({bearing:0,duration:400})}
+  /* a shared link (#main) opens on that stretch */
+  {const h=location.hash.slice(1);if(Z[h])select(h,true)}
   /* you-are-here dot and the dropped pin are drawn again whenever the style reloads */
   const pinData=()=>({type:'FeatureCollection',features:PIN?[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:PIN}}]:[]});
   map.on('load',()=>{if(ME)map.getSource('me').setData({type:'Point',coordinates:ME});map.getSource('pin').setData(pinData())});
-  map.on('styleimagemissing',e=>{if(e.id!=='i-pin'||map.hasImage('i-pin'))return;const w=48,h=64,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),fill=dark?'#f1eee6':'#1f2a27',rg=dark?'#1f2a27':'#fff';
+  let pinDone=false;
+  map.on('styleimagemissing',e=>{if(e.id!=='i-pin'||pinDone)return;pinDone=true;if(map.hasImage('i-pin'))map.removeImage('i-pin');const w=48,h=64,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),fill=dark?'#f1eee6':'#1f2a27',rg=dark?'#1f2a27':'#fff';
    g.beginPath();g.moveTo(24,62);g.bezierCurveTo(18,50,5,36,5,22);g.arc(24,22,19,Math.PI,2*Math.PI);g.bezierCurveTo(43,36,30,50,24,62);g.closePath();
    g.fillStyle=fill;g.fill();g.lineWidth=3;g.strokeStyle=rg;g.stroke();g.beginPath();g.arc(24,22,7,0,7);g.fillStyle=rg;g.fill();
    map.addImage('i-pin',g.getImageData(0,0,w,h),{pixelRatio:2})});
@@ -922,6 +956,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  }).catch(e=>{console.error(e);$('ans').textContent='Couldn’t load the beach shapes';$('ansSub').textContent='Check your connection and reload the page.'});
 }
 }).catch(e=>{console.error(e);document.getElementById('ans').textContent='Couldn’t load the beach rules';document.getElementById('ansSub').textContent='Check your connection and reload the page.'});
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
