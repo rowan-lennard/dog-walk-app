@@ -3,7 +3,7 @@ mapped, down to the lowest tide (the 0 m line in data/tide-water.json). Run afte
     python3 tools/build_reach.py data/zones.json data/tide-water.json
 The councils' orders name "the beach" on a plan we can't read, so the page draws this extra ground as
 'not confirmed' unless data/rules.json says the order reaches the low water mark ("reach": "low").
-Each bit of ground goes to the nearest stretch, and stops at the stretch's own north and south ends."""
+Each bit of ground goes to the stretch whose band of latitude it lies in."""
 import json, sys
 import numpy as np, shapely
 from shapely.geometry import shape, mapping, box, MultiPoint, Point, Polygon, LineString
@@ -51,22 +51,20 @@ if 'main' in Z:
         tide['cover']['main'][i] = round(Z['main'].intersection(w).area / Z['main'].area, 2)
     json.dump(tide, open(tp, 'w'), separators=(',', ':'))
 inter = hi.difference(lo).difference(unary_union([g.buffer(0) for g in Z.values()]).buffer(2)).buffer(0)
-# nearest stretch: Voronoi cells of points along each stretch's outline
-names, pts = [], []
-for k, g in Z.items():
-    if k == 'marine': continue  # the lake has its own water
-    for p in getattr(g, 'geoms', [g]):
-        b = p.exterior; n = max(int(b.length // 25), 8)
-        for i in range(n): pts.append(b.interpolate(i * b.length / n)); names.append(k)
-vor = shapely.voronoi_polygons(MultiPoint(pts), extend_to=box(*inter.bounds).buffer(5000))
-cells = {}
-for c in vor.geoms:
-    j = next((i for i, p in enumerate(pts) if c.contains(p)), None)
-    if j is not None: cells.setdefault(names[j], []).append(c)
+# Split the ground the tide uncovers into bands, one per stretch, by latitude: the shore here runs about north to south, so a
+# line of latitude is about at right angles to it, like the cuts that divide the stretches. A band runs from the middle of the
+# gap to the stretch before to the middle of the gap to the next one (never more than 400 m past the stretch's own ends).
+order = sorted(Z, key=lambda k: -(Z[k].bounds[1] + Z[k].bounds[3]))
+bands = {}
+for i, k in enumerate(order):
+    top = Z[k].bounds[3] + 400 if i == 0 else min(Z[k].bounds[3] + 400, (Z[order[i - 1]].bounds[1] + Z[k].bounds[3]) / 2)
+    bot = Z[k].bounds[1] - 400 if i == len(order) - 1 else max(Z[k].bounds[1] - 400, (Z[k].bounds[1] + Z[order[i + 1]].bounds[3]) / 2)
+    bands[k] = (bot, top)
 ext = {}
-for k, cs in cells.items():
-    minx, miny, maxx, maxy = Z[k].bounds
-    area = unary_union(cs).intersection(box(minx - 3000, miny - 60, maxx + 3000, maxy + 60)).intersection(inter)
+for k, (bot, top) in bands.items():
+    if k == 'marine': continue  # the lake has its own water
+    minx, miny, maxx, maxy = inter.bounds
+    area = inter.intersection(box(minx - 10, bot, maxx + 10, top))
     keep = [p for p in getattr(area, 'geoms', [area]) if p.geom_type == 'Polygon' and p.area > 3000]
     if not keep: continue
     g = unary_union(keep).simplify(8)
