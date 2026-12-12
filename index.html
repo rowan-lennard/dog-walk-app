@@ -855,14 +855,15 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   for(const [k,img] of Object.entries(icons()))map.addImage(k,img,{pixelRatio:2});
   /* not confirmed: the same stripes as no dogs, in violet and turned 90 degrees */
   map.addImage('unkstripes',pattern(20,(x,y)=>((x+y)%20)<8.5?C.unk:null),{pixelRatio:2});
-  /* paw prints: a jittered grid (one print per cell, nudged and turned at random), so it looks scattered
-     but still covers evenly; a big tile with a fixed seed so it never changes between visits */
-  {const T=192,CELL=24,rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(7),P=[];
-   for(let i=0;i<T/CELL;i++)for(let j=0;j<T/CELL;j++)P.push([(i+.5)*CELL+(rnd()-.5)*10,(j+.5)*CELL+(rnd()-.5)*10,(rnd()-.5)*70*Math.PI/180,1.5+rnd()*.15]);
-   const E=[[0,2.2,3.1,2.5],[-3.6,-1.6,1.3,1.7],[-1.2,-3.6,1.3,1.8],[1.2,-3.6,1.3,1.8],[3.6,-1.6,1.3,1.7]];
-   map.addImage('paws',pattern(T,(x,y)=>{for(const [ox,oy,a,s] of P){let dx=x+.5-ox,dy=y+.5-oy;dx-=Math.round(dx/T)*T;dy-=Math.round(dy/T)*T;if(Math.abs(dx)>13||Math.abs(dy)>13)continue;
-     const lx=(dx*Math.cos(-a)-dy*Math.sin(-a))/s,ly=(dx*Math.sin(-a)+dy*Math.cos(-a))/s;
-     for(const [cx,cy,rx,ry] of E)if(((lx-cx)/rx)**2+((ly-cy)/ry)**2<1)return C.off}return null}),{pixelRatio:2})}
+  /* paw prints: scattered, mixed sizes, any direction, but never closer than a set gap, so the coverage stays even.
+     One big tile that wraps round, with a fixed seed so it never changes between visits */
+  {const T=360,GAP=74,rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(11),P=[];
+   for(let n=0;n<4000&&P.length<40;n++){const x=rnd()*T,y=rnd()*T;if(P.every(p=>{let dx=Math.abs(p[0]-x),dy=Math.abs(p[1]-y);dx=Math.min(dx,T-dx);dy=Math.min(dy,T-dy);return dx*dx+dy*dy>=GAP*GAP}))P.push([x,y,rnd()*6.2832,(30+rnd()*22)/20])}
+   /* a paw 20 units wide: a pad (three blobs) and four toes */
+   const E=[[0,4.4,6.2,5,0],[-3.4,6.2,3.6,3.2,0],[3.4,6.2,3.6,3.2,0],[-8.2,-.8,2.6,3.7,-.45],[-3.2,-6.4,2.7,4,-.12],[3.2,-6.4,2.7,4,.12],[8.2,-.8,2.6,3.7,.45]];
+   map.addImage('paws',pattern(T,(x,y)=>{for(const [ox,oy,a,k] of P){let dx=x+.5-ox,dy=y+.5-oy;dx-=Math.round(dx/T)*T;dy-=Math.round(dy/T)*T;if(Math.abs(dx)>14*k||Math.abs(dy)>14*k)continue;
+     const c=Math.cos(-a),s=Math.sin(-a),lx=(dx*c-dy*s)/k,ly=(dx*s+dy*c)/k;
+     for(const [cx,cy,rx,ry,r] of E){const ex=lx-cx,ey=ly-cy,u=ex*Math.cos(-r)-ey*Math.sin(-r),v=ex*Math.sin(-r)+ey*Math.cos(-r);if((u/rx)**2+(v/ry)**2<1)return C.off}}return null}),{pixelRatio:2})}
   map.addImage('bones',pattern(48,(x,y)=>{
    for(const [ox,oy,ang] of [[12,34,-25],[36,14,25]])for(const wx of [-48,0,48])for(const wy of [-48,0,48]){const dx=x+.5-ox+wx,dy=y+.5-oy+wy,a=-ang*Math.PI/180,lx=(dx*Math.cos(a)-dy*Math.sin(a))/1.7,ly=(dx*Math.sin(a)+dy*Math.cos(a))/1.7;
     if((Math.abs(lx)<4&&Math.abs(ly)<1.05)||[[-4,-1.2],[-4,1.2],[4,-1.2],[4,1.2]].some(([cx,cy])=>Math.hypot(lx-cx,ly-cy)<1.55))return C.bone}return null}),{pixelRatio:2});
