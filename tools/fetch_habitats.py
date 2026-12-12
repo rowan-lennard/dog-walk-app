@@ -1,10 +1,10 @@
 """Fetch Natural England's Priority Habitats Inventory (England) for the Somerset coast: the coastal habitats only
-(mudflats, saltmarsh, sand dunes, vegetated shingle and so on), saved as small GeoJSON in data/habitats.json.
-Open Government Licence. Run by .github/workflows/fetch-habitats.yml. Each feature has k (mud, marsh, dune, shingle, other) and h (its habitat names)."""
+(mudflats, saltmarsh, sand dunes, vegetated shingle), saved as small GeoJSON in data/habitats.json.
+Open Government Licence. Run by .github/workflows/fetch-habitats.yml. Each feature has k (mud, marsh, dune, shingle) and h (its habitat names)."""
 import collections, json, sys, urllib.parse, urllib.request
 URL = "https://services.arcgis.com/JJzESW51TqeY9uat/ArcGIS/rest/services/Priority_Habitats_Inventory_England/FeatureServer/0/query"
 BBOX = "-3.40,51.10,-2.60,51.52"
-WHERE = " OR ".join("MainHabs LIKE '%%%s%%'" % h for h in ("Mudflats", "Coastal saltmarsh", "Coastal sand dunes", "Coastal vegetated shingle", "Saline lagoons", "Sheltered muddy gravels", "Maritime cliff", "Coastal"))
+WHERE = " OR ".join("MainHabs LIKE '%%%s%%'" % h for h in ("Mudflats", "Coastal saltmarsh", "Coastal sand dunes", "Coastal vegetated shingle"))
 def kind(h):
     h = h.lower()
     if "mudflat" in h: return "mud"
@@ -26,6 +26,7 @@ for f in feats:
     if not f.get("geometry"): continue
     h = (f.get("properties") or {}).get("MainHabs") or ""
     names[h] += 1
+    if kind(h) == "other": continue
     out.append({"type": "Feature", "properties": {"k": kind(h), "h": h}, "geometry": f["geometry"]})
 json.dump({"type": "FeatureCollection", "features": out, "counts": names.most_common()}, open("data/habitats.json", "w"), separators=(",", ":"))
 print(collections.Counter(f["properties"]["k"] for f in out)); [print(n, h) for h, n in names.most_common(25)]
