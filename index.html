@@ -8,13 +8,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,700,100,1;1,9..144,600,100,1&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f1eee6,#181d1b);--ink:light-dark(#1d2623,#eef1ec);--mute:light-dark(#56605d,#a8b2ad);--line:light-dark(#e4dccb,#343c39);--card:light-dark(#fffdf7,#1c2321);--off:light-dark(#0e8a73,#2bbf9e);--lead:light-dark(#e3a008,#f2b33d);--no:light-dark(#d7392b,#ff6655);--unk:light-dark(#7a4fd0,#b598ff);--on-off:light-dark(#fff,#0b1a16);--sea-ink:light-dark(#2f6170,#86aeb8);--stripes:repeating-linear-gradient(45deg,var(--no) 0 3px,color-mix(in srgb,var(--no) 18%,transparent) 3px 7px);--unkstripes:repeating-linear-gradient(-45deg,var(--unk) 0 3px,color-mix(in srgb,var(--unk) 18%,transparent) 3px 7px);--peek:142px}
+:root{color-scheme:light dark;--nav:calc(60px + env(safe-area-inset-bottom));--bg:light-dark(#f1eee6,#181d1b);--ink:light-dark(#1d2623,#eef1ec);--mute:light-dark(#56605d,#a8b2ad);--line:light-dark(#e4dccb,#343c39);--card:light-dark(#fffdf7,#1c2321);--off:light-dark(#0e8a73,#2bbf9e);--lead:light-dark(#e3a008,#f2b33d);--no:light-dark(#d7392b,#ff6655);--unk:light-dark(#7a4fd0,#b598ff);--on-off:light-dark(#fff,#0b1a16);--sea-ink:light-dark(#2f6170,#86aeb8);--stripes:repeating-linear-gradient(45deg,var(--no) 0 3px,color-mix(in srgb,var(--no) 18%,transparent) 3px 7px);--unkstripes:repeating-linear-gradient(-45deg,var(--unk) 0 3px,color-mix(in srgb,var(--unk) 18%,transparent) 3px 7px);--peek:142px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
 h2,.big{font-family:Fraunces,Georgia,serif;font-weight:700;font-variation-settings:"SOFT" 100,"WONK" 1;line-height:1.1;margin:0}
 button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--off);outline-offset:2px}a{color:inherit}
 .small{font-size:13px;color:var(--mute)}
+.src{font-size:11px;line-height:1.4;color:var(--mute);opacity:.85;margin:6px 0 0}.src a{text-underline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 #map{position:fixed;inset:0;background:light-dark(#cfdfe2,#102027)}
@@ -22,7 +23,7 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 .maplibregl-ctrl-attrib{font-size:10px}
 /* attribution, as komoot does it: credits show when the map opens, then fold into a faint outlined "i" in the
    bottom-left corner, just above the sheet; tapping it opens the credits again */
-.maplibregl-ctrl-bottom-left{bottom:var(--peek)}
+.maplibregl-ctrl-bottom-left{bottom:calc(var(--peek) + var(--nav))}
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib{margin:0 0 4px 8px;border-radius:12px;background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--mute);line-height:16px;box-shadow:none}
 .maplibregl-ctrl-attrib-button{list-style:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356605d' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Ccircle cx='12' cy='7.6' r='.4' fill='%2356605d'/%3E%3C/svg%3E") center/22px no-repeat!important;height:24px!important;min-height:0!important;width:24px!important;display:block;background-color:transparent!important}
 @media (prefers-color-scheme:dark){.maplibregl-ctrl-attrib-button{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8b2ad' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Ccircle cx='12' cy='7.6' r='.4' fill='%23a8b2ad'/%3E%3C/svg%3E")!important}}
@@ -67,7 +68,7 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 .res[hidden]{display:none}
 
 /* bottom sheet */
-.sheet{position:fixed;z-index:1001;left:0;right:0;bottom:0;height:92dvh;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgb(0 0 0/.2);display:flex;flex-direction:column;transform:translateY(calc(92dvh - var(--peek)));transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.sheet{position:fixed;z-index:1001;left:0;right:0;bottom:var(--nav);height:calc(92dvh - var(--nav));background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgb(0 0 0/.2);display:flex;flex-direction:column;transform:translateY(calc(92dvh - var(--nav) - var(--peek)));transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
 .sheet.drag{transition:none}
 .head{flex:none;padding:0 16px 10px;cursor:grab;touch-action:none;user-select:none}
 .handle{display:block;width:100%;height:24px;border:0;background:none;cursor:pointer;position:relative}
@@ -125,6 +126,19 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 .tiles svg{width:60px;height:60px;border-radius:13px;display:block;outline:3px solid transparent;outline-offset:0}
 .tiles button[aria-pressed=true] svg{outline-color:var(--off)}.tiles button[aria-pressed=true]{color:var(--off);font-weight:600}
 .tiles button:focus-visible svg{outline-color:var(--ink)}
+/* bottom tabs: Map, Walks, Dog guide, Saved */
+.tabs{position:fixed;z-index:1300;left:0;right:0;bottom:0;height:var(--nav);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line)}
+.tabs button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute)}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-current=page]{color:var(--off)}
+.tabs button:focus-visible{outline:3px solid var(--off);outline-offset:-3px;border-radius:10px}
+.page{position:fixed;z-index:1200;left:0;right:0;top:0;bottom:var(--nav);overflow:auto;background:var(--bg);padding:calc(max(6px,env(safe-area-inset-top)) + 16px) 16px 24px}
+.page[hidden]{display:none}
+.page>div{max-width:640px;margin:0 auto}
+.page h1{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;font-size:30px;line-height:1.15;margin:0 0 6px;color:var(--off)}
+.page details:first-of-type{margin-top:14px}
+.page p{margin:8px 0}
+
 @media(min-width:900px){#layPop{left:auto;right:64px;bottom:auto;top:150px;width:380px;border-radius:14px;max-height:calc(100dvh - 180px)}}
 #keyPop{top:52px}.pop[hidden]{display:none}.pop h3{margin:0 0 6px;font-size:16px}.pop p{margin:8px 0}
 .pop label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}.pop input{width:20px;height:20px;accent-color:var(--off);flex:none}
@@ -150,7 +164,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 .key p{margin:6px 0}
 
 @media(min-width:900px){
- .sheet{top:12px;bottom:12px;left:12px;right:auto;width:390px;height:auto;border-radius:16px;transform:none!important}
+ .sheet{top:12px;bottom:calc(var(--nav) + 12px);left:12px;right:auto;width:390px;height:auto;border-radius:16px;transform:none!important}
  .handle{display:none}.head{cursor:default;padding-top:18px}.big{font-size:32px}
  .topbar{left:414px;top:22px;right:auto;width:min(720px,calc(100vw - 440px))}
  .maplibregl-ctrl-top-right{top:auto}
@@ -211,6 +225,68 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
  </div>
 </section>
 
+
+<main class="page" id="pWalks" hidden><div>
+ <h1>Walks</h1>
+ <p>Dog-friendly walks are coming: loops that join beaches, the coast path and green spaces, with the lead rules for each part.</p>
+ <p class="small">For now, use the Map tab to see beach rules, the coast path, rights of way and access land.</p>
+</div></main>
+<main class="page" id="pDog" hidden><div>
+ <h1>Dog guide</h1>
+ <p class="small">What the law says, and what's just good manners. England only; Scotland and Northern Ireland have their own rules. Every item links to its source.</p>
+  <details id="dLaw" open><summary>The law</summary>
+   <p class="small" style="margin:0 0 6px">The basics for England. Scotland and Northern Ireland have their own rules. Each topic opens for more.</p>
+   <details class="more"><summary>Collar, tag and microchip</summary>
+    <p>In a public place your dog must wear a collar and tag with your name and address. It must also be microchipped and registered by 8 weeks old, and you must keep the details up to date, for example when you move. You can be fined up to £500 if it isn't chipped.</p>
+    <p class="src">Source: <a href="https://www.gov.uk/get-your-dog-cat-microchipped">GOV.UK: Get your dog or cat microchipped</a> · checked 12 Dec 2026</p></details>
+   <details class="more"><summary>Livestock and farm animals</summary>
+    <p>Keep your dog on a lead around livestock, and never let it chase them, even if it doesn't touch them. Since 18 March 2026 the fine for livestock worrying is unlimited (it was £1,000), and the police can seize a dog they think could do it again. The law now covers roads and paths as well as fields, and llamas and alpacas as well as sheep and cattle.</p>
+    <p class="src">Source: <a href="https://www.gov.uk/government/news/new-law-comes-into-force-to-protect-farm-animals-from-dog-attacks">GOV.UK: New law comes into force to protect farm animals from dog attacks</a>, 18 Mar 2026 · checked 12 Dec 2026</p></details>
+   <details class="more"><summary>Keeping your dog under control</summary>
+    <p>It's against the law to let a dog be dangerously out of control anywhere, including your own home. That means it injures someone, or makes them worried it might. The penalty is an unlimited fine or up to 6 months in prison, and the dog can be destroyed. Some types of dog are banned, including XL Bullies.</p>
+    <p class="src">Source: <a href="https://www.gov.uk/control-dog-public">GOV.UK: Controlling your dog in public</a> · checked 12 Dec 2026</p></details>
+   <details class="more"><summary>Open access land and the coast path</summary>
+    <p>On open access land, keep your dog on a lead of no more than 2 m from 1 March to 31 July (ground-nesting birds) and at all times around livestock. Next to the England Coast Path, keep it under close control. These rules don't apply on public rights of way.</p>
+    <p class="src">Source: <a href="https://www.gov.uk/right-of-way-open-access-land/use-your-right-to-roam">GOV.UK: Use your right to roam</a> · checked 12 Dec 2026</p></details>
+   <details class="more"><summary>Council rules (PSPOs) and picking up after your dog</summary>
+    <p>Councils can make local rules for parks, beaches and paths. They can require a lead, ban dogs from certain places, limit how many dogs you walk, and require you to clear up and carry bags. Breaking one can mean a £100 fixed penalty on the spot, or up to £1,000 in court. Check the signs, and the rules on each beach here.</p>
+    <p class="src">Source: <a href="https://www.gov.uk/control-dog-public/public-spaces-protection-orders">GOV.UK: Public Spaces Protection Orders</a>. Report fouling to your council: <a href="https://www.gov.uk/report-dog-fouling">GOV.UK</a> · checked 12 Dec 2026</p></details>
+   <details class="more"><summary>Roads and cars</summary>
+    <p>Don't let a dog out on the road on its own. Keep it on a short lead on a pavement, road or path shared with cyclists or horse riders. In a car, restrain it (harness, carrier, cage or guard) so it can't distract you or get hurt if you stop suddenly.</p>
+    <p class="src">Source: <a href="https://www.gov.uk/guidance/the-highway-code/rules-about-animals-47-to-58">The Highway Code: rules about animals</a> (rules 56 and 57) · checked 12 Dec 2026</p></details>
+  </details>
+  <details id="dManners"><summary>Good manners (not the law)</summary>
+   <p class="small" style="margin:0 0 6px">These aren't legal rules. They're what most dog walkers expect of each other. Each topic opens for more.</p>
+   <details class="more"><summary>Yellow ribbon or lead</summary>
+    <p>A yellow ribbon on a collar or lead usually means the dog needs more space from other dogs and people, for example because it's nervous, in training or recovering. Don't let your dog approach it, and don't go up to it without asking the owner first. A dog that looks calm may still need space.</p>
+    <p>It's an informal symbol, not an official one, and not every dog that needs space wears one.</p>
+    <p class="src">Source: <a href="https://www.pets4homes.co.uk/pet-advice/have-you-heard-of-the-yellow-dog-project.html">Pets4Homes: the Yellow Dog project</a>, 25 Mar 2026 · checked 12 Dec 2026</p></details>
+   <details class="more"><summary>Recall and other dogs on leads</summary>
+    <p>If you can't reliably call your dog back when it sees another dog, keep it on a lead or long line. If another dog is on a lead, call yours back and pass quietly at a distance, because you can't tell why it's on a lead. Ask before letting dogs say hello, and don't assume every dog wants to play.</p>
+    <p class="src">Source: <a href="https://www.purina.co.uk/articles/dogs/behaviour/training/dog-walking-etiquette">Purina: dog walking etiquette</a>. See also the Countryside Code: keep your dog on a lead or in sight, and be confident it will come back when called (<a href="https://www.gov.uk/government/publications/the-countryside-code/the-countryside-code-advice-for-countryside-visitors">GOV.UK</a>) · checked 12 Dec 2026</p></details>
+   <details class="more"><summary>Picking up and bins</summary>
+    <p>Always clean up after your dog, because the poo can make people, livestock and wildlife ill. Don't leave bags of poo lying around to collect later. If there's no public bin, take it home. Councils can make clearing up a legal rule in some places, see the council rules in The law.</p>
+    <p class="src">Source: <a href="https://www.gov.uk/government/publications/the-countryside-code/the-countryside-code-advice-for-countryside-visitors">GOV.UK: The Countryside Code</a> (guidance, updated 26 May 2023) · checked 12 Dec 2026</p></details>
+  </details>
+</div></main>
+<main class="page" id="pSaved" hidden><div>
+ <h1>Saved</h1>
+ <p>Your saved beaches and walks will live here, with a heads-up when their rules change.</p>
+ <p class="small">Not built yet. For now, search for a beach on the Map tab.</p>
+</div></main>
+<nav class="tabs" id="tabs" aria-label="Sections">
+ <button data-t="map" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+ <button data-t="pWalks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8"/></svg>Walks</button>
+ <button data-t="pDog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5M9 7h7M9 11h5"/></svg>Dog guide</button>
+ <button data-t="pSaved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
+</nav>
+<script>
+/* bottom tabs: the map stays underneath, the other pages cover it */
+(()=>{const tabs=document.getElementById('tabs');tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ for(const x of tabs.children)x.setAttribute('aria-current',x===b?'page':'false');
+ for(const pg of document.querySelectorAll('.page'))pg.hidden=pg.id!==b.dataset.t;
+ const pg=document.getElementById(b.dataset.t);if(pg)pg.scrollTop=0})})();
+</script>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <script src="vendor/basemaps.js"></script>
@@ -229,7 +305,7 @@ const Z=Object.fromEntries(Object.entries(RULES.zones).map(([k,z])=>[k,{name:z.n
  ...(z.confirmed===false?{v:'unk',rules:undefined,unk:z.text}:{})}]));
 /* promenades: ok=false means the rule isn't confirmed, so it's never drawn or worded as fact */
 const P=Object.fromEntries(Object.entries(RULES.promenades).map(([k,p])=>[k,{name:p.name,span:p.span,ok:p.confirmed===true&&p.dogs==='lead',txt:p.text,src:p.sources.map(SRC),checked:fmt(p.checked)}]));
-const srcLine=(ss,when)=>`<p class="small">Source: ${ss.map(x=>`<a href="${x[1]}">${x[0]}</a>`).join(' and ')}. Checked ${when}.</p>`;
+const srcLine=(ss,when)=>`<p class="src">Source: ${ss.map(x=>`<a href="${x[1]}">${x[0]}</a>`).join(' and ')} · checked ${when}</p>`;
 /* hazards: where each marker goes comes from the OSM mud flats (build_zones.py); what it says comes from the council */
 const SBW=SRC('somerset-water-safety');
 const H=Object.fromEntries(Object.entries(RULES.hazards).map(([k,h])=>[k,{name:h.name,span:h.span,txt:h.text,src:h.sources.map(SRC),checked:fmt(h.checked)}]));
@@ -298,7 +374,7 @@ const HWTXT=['High tide line','Where the sea usually reaches at the top of sprin
 const showHW=()=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;
  one.innerHTML=`<div class="one-top"><div><h2>${HWTXT[0]}</h2><p class="small" style="margin:4px 0 10px">Tide line</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  <p>${HWTXT[1]}</p><p class="small">From the OpenStreetMap coastline, which marks mean high water at spring tides. A guide only: check the tide times before you go.</p>
- <p class="small">Source: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and <a href="https://wiki.openstreetmap.org/wiki/Coastline">how OSM maps the coastline</a>. Checked 10 Dec 2026.</p>`;
+ <p class="src">Source: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and <a href="https://wiki.openstreetmap.org/wiki/Coastline">how OSM maps the coastline</a> · checked 10 Dec 2026</p>`;
  $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 /* open access land: what it is and the dog rules that come with it (GOV.UK) */
 const showAccess=()=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;
@@ -306,7 +382,7 @@ const showAccess=()=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;
  <span class="badge" data-v="lead">On lead 1 Mar to 31 Jul</span>
  <p>On open access land your dog must be on a lead of no more than 2 m between 1 March and 31 July, to protect ground-nesting birds, and at all times around livestock. Next to the England Coast Path, keep your dog under close control.</p>
  <p class="small">These rules don't apply on public rights of way, and there may be other local or seasonal restrictions, so look out for signs. The green area is a guide from Natural England's map, not a boundary you can rely on.</p>
- <p class="small">Source: <a href="https://www.gov.uk/right-of-way-open-access-land/use-your-right-to-roam">GOV.UK: Use your right to roam</a> and Natural England's <a href="https://www.data.gov.uk/dataset/05fa192a-06ba-4b2b-b98c-5b6bec5ff638/crow-act-2000-access-layer2">CRoW Act 2000 access layer</a>. Checked 12 Dec 2026.</p>`;
+ <p class="src">Source: <a href="https://www.gov.uk/right-of-way-open-access-land/use-your-right-to-roam">GOV.UK: Use your right to roam</a> and Natural England's <a href="https://www.data.gov.uk/dataset/05fa192a-06ba-4b2b-b98c-5b6bec5ff638/crow-act-2000-access-layer2">CRoW Act 2000 access layer</a> · checked 12 Dec 2026</p>`;
  $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 const DTXT={0:['Lowest tide line','Where the sand and mud end at the very lowest tides. Past this line there is always some water.'],
  2:['About 2 m deep at the lowest tides','At the lowest tides of the year the water here is about 2 m deep, enough for a dog to be swimming.'],
@@ -316,7 +392,7 @@ const showDepth=m=>{const t=DTXT[m];sel=null;paint();one.hidden=false;$('msg').h
  one.innerHTML=`<div class="one-top"><div><h2>${t[0]}</h2><p class="small" style="margin:4px 0 10px">Depth line</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  <p>${t[1]}</p><p class="warn"><b>Watch out:</b> the Bristol Channel has one of the biggest tidal ranges in the world, so most of the time it is many metres deeper than this, and the tide moves fast. Somerset Council warns of strong currents at Burnham, and says water at Berrow and Brean is best reached 2 hours either side of high tide.</p>
  <p class="small">Lines are drawn from seabed data with about 115 m detail, so treat them as a rough guide, not for navigation.</p>
- <p class="small">Source: <a href="${EMO[1]}">${EMO[0]}</a> and <a href="${SBW[1]}">${SBW[0]}</a>. Checked 10 Dec 2026.</p>`;
+ <p class="src">Source: <a href="${EMO[1]}">${EMO[0]}</a> and <a href="${SBW[1]}">${SBW[0]}</a> · checked 10 Dec 2026</p>`;
  $('close').addEventListener('click',()=>select(null));if(snap===0)setSnap(1);body.scrollTop=0};
 const showProm=k=>{const p=P[k];sel=null;paint();
  one.hidden=false;$('msg').hidden=true;
@@ -418,7 +494,7 @@ const tchart=(d,id)=>{const {a,ex}=tday(d),W=288,Hh=96,top=8,bot=78,y=h=>bot-(Ma
 const tlist=d=>`<ul class="tl">${tday(d).ex.map(e=>`<li><b>${e.hi?'High tide':'Low tide'}</b>${hm(e.t)} · ${m1(e.h)}</li>`).join('')}</ul>`;
 const tsrc=()=>`<p class="small">Times and heights are our estimate from the Hinkley Point tide gauge, a few km south of Burnham. High tides match the official times to within a few minutes; low tides can be 20 minutes and 30 cm out. Weather can change them too. Check the official times before you go: <a href="${NSCT[1]}">${NSCT[0]}</a> or <a href="${UKHO[1]}">${UKHO[0]}</a>.</p>
  <p class="small">On the map, the sea is drawn where it roughly reaches at the time you picked, with a line at the water’s edge, so beaches under water fade out. On the beach and foreshore it comes from Environment Agency LiDAR heights (about 5 m detail, surveyed some years ago, so sand banks and channels will have moved); further out it comes from seabed data with about 115 m detail. It’s a rough guide, not exact.</p>
- <p class="small">Source: tide constants from <a href="${TD.T.links.ticon}">TICON-4</a> (CC BY 4.0) via the <a href="${TD.T.links.neaps}">Neaps tide database</a>; seabed from <a href="${EMO[1]}">EMODnet Bathymetry</a>; beach heights from the <a href="https://environment.data.gov.uk/dataset/09ea3b37-df3a-4e8b-ac69-fb0842227b04">Environment Agency LIDAR Composite DTM</a> (Open Government Licence). Checked 11 Dec 2026.</p>`;
+ <p class="src">Source: tide constants from <a href="${TD.T.links.ticon}">TICON-4</a> (CC BY 4.0) via the <a href="${TD.T.links.neaps}">Neaps tide database</a>; seabed from <a href="${EMO[1]}">EMODnet Bathymetry</a>; beach heights from the <a href="https://environment.data.gov.uk/dataset/09ea3b37-df3a-4e8b-ac69-fb0842227b04">Environment Agency LIDAR Composite DTM</a> (Open Government Licence) · checked 11 Dec 2026</p>`;
 /* when today a stretch both allows dogs and still has at least half its sand out of the water */
 const goodTimes=(id,d)=>{const {a}=tday(d),out=[];let s=null;
  for(let m=360;m<=1320;m+=15){const t=new Date(+a+m*6e4),ok=m<1320&&!['no','unk'].includes(st(Z[id],t))&&(covered(id,tlev(t))??0)<.5;
@@ -643,8 +719,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    const CS=ecp?'coastp':'walk',CK=ecp?'ecp':'coast',k=v=>['==',['get','k'],v],round={'line-join':'round','line-cap':'round'};
    coastLbl={id:'walk-coast-lbl',type:'symbol',source:CS,minzoom:12.5,filter:k(CK),layout:{'symbol-placement':'line','symbol-spacing':500,'text-field':'Coast path','text-font':['Noto Sans Italic'],'text-size':10.5,'text-max-angle':40,'text-padding':8},
      paint:{'text-color':WK.coast,'text-halo-color':C.band,'text-halo-width':1.6}};
-   coastTop.push({id:'walk-coast-glow',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.glow,'line-opacity':.7,'line-width':['interpolate',['linear'],['zoom'],10,5,14,9,17,16]}});
-   coastTop.push({id:'walk-coast',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.coast,'line-width':['interpolate',['linear'],['zoom'],10,.9,14,1.3,17,2]}});
+   coastTop.push({id:'walk-coast-glow',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.glow,'line-opacity':['interpolate',['linear'],['zoom'],11.5,0,13,.7],'line-width':['interpolate',['linear'],['zoom'],11.5,2,13,5,14,9,17,16]}});
+   coastTop.push({id:'walk-coast',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.coast,'line-width':['interpolate',['linear'],['zoom'],10,.6,13,1,17,2]}});
    if(AC)src.accessland={type:'geojson',data:AC,attribution:'Open access land © <a href="https://www.data.gov.uk/dataset/05fa192a-06ba-4b2b-b98c-5b6bec5ff638/crow-act-2000-access-layer2">Natural England</a> (OGL)'};
    mid.unshift(
     ...(AC?[{id:'walk-access',type:'fill',source:'accessland',minzoom:10,paint:{'fill-color':WK.margin,'fill-opacity':.14}},
