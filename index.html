@@ -308,7 +308,7 @@ const fmt=iso=>{const [y,m,d]=iso.split('-').map(Number);return d+' '+MON[m-1]+'
 const md=s=>s.split('-').map(Number);
 /* zones: v is the default; rules are the exceptions (from/to are [month,day], h is [start,end) hours) */
 const cap=n=>n.replace(/(^|\s)([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/ And /g,' and ');
-const Z=Object.fromEntries(Object.entries(RULES.zones).map(([k,z])=>[k,{name:cap(z.name),reach:z.reach,span:z.span,v:z.default,
+const Z=Object.fromEntries(Object.entries(RULES.zones).map(([k,z])=>[k,{name:cap(z.name),ext:z.ext,extNote:z.extNote,span:z.span,v:z.default,
  rules:z.times&&z.times.map(t=>({v:t.dogs,from:md(t.from),to:md(t.to),...(t.hours?{h:t.hours}:{})})),
  prom:z.promenade,notes:z.notes,warn:z.warnings,src:z.sources.map(SRC),checked:fmt(z.checked),
  /* not confirmed: never show a guessed rule as fact, only the 'Not confirmed' text */
@@ -372,11 +372,11 @@ const dirHref=g=>isApple()?`https://maps.apple.com/?daddr=${g.c[1]},${g.c[0]}&di
 const actions=id=>{if(!G[id])return '';const g=goal(id);
  return `<div class="acts"><button type="button" data-act="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</button><a href="${dirHref(g)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Directions</a></div>
  <p class="small">Directions go to ${g.k==='parking'?'the nearest car park':g.k==='access'?'the nearest way onto the sand':'the beach'}, in your maps app.</p>`};
-const showOne=id=>{const z=Z[id],d=pick(),v=st(z,d),p=z.prom?P[z.prom]:null,i=ids.indexOf(id);
+const showOne=id=>{const z=Z[id],d=pick(),xo=XN&&z.ext==='off',v=xo?'off':st(z,d),p=z.prom?P[z.prom]:null,i=ids.indexOf(id);
  one.innerHTML=`<div class="one-top"><div><h2>${z.name}</h2><p class="small" style="margin:4px 0 10px">${z.span}${z.km?` · about ${z.km} km`:''}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
- ${XN&&z.reach!=='low'?`<p class="warn"><b>Not confirmed where you tapped.</b> That is lower ground the tide uncovers, below the beach we have mapped. The council’s rule names “the beach”, on a plan we can’t read, so we can’t say it reaches this far out. Check the signs.</p>`:''}<span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hm(d)}</span>
- <p>${desc(z)}</p>${(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
- ${v==='unk'?'':`<details class="more"><summary>Rules through the year</summary><div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
+ ${XN&&z.ext==='same'&&z.extNote?`<p class="small"><b>Lower ground.</b> ${z.extNote}</p>`:''}${XN&&!z.ext?`<p class="warn"><b>Not confirmed where you tapped.</b> That is lower ground the tide uncovers, below the beach we have mapped. The council’s rule names “the beach”, on a plan we can’t read, so we can’t say it reaches this far out. Check the signs.</p>`:''}<span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hm(d)}</span>
+ <p>${xo?'This is further out than the council’s ban area. The plan with the order stops at the edge shown on the map, so no order applies out here and dogs are allowed. Keep to the signs.':desc(z)}</p>${xo?'':(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
+ ${v==='unk'||xo?'':`<details class="more"><summary>Rules through the year</summary><div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
  <p class="small" style="margin:0">Each month at noon</p></details>`}
  ${actions(id)}
  ${tideCard(id,d)}
@@ -440,7 +440,7 @@ one.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!
 /* draw the stretches with their status at the picked time */
 const paint=()=>{if(!map||!map.getSource('zones'))return;const d=pick();
  map.getSource('zones').setData({type:'FeatureCollection',features:[...ids.filter(id=>G[id]).map(id=>({type:'Feature',properties:{id,v:st(Z[id],d),s:id===sel?1:0,n:Z[id].name,x:0},geometry:G[id]})),
-  ...ids.filter(id=>EX[id]).map(id=>({type:'Feature',properties:{id,v:Z[id].reach==='low'?st(Z[id],d):'unk',s:id===sel?1:0,n:'',x:1},geometry:EX[id]}))]});
+  ...ids.filter(id=>EX[id]).map(id=>({type:'Feature',properties:{id,v:Z[id].ext==='same'?st(Z[id],d):Z[id].ext==='off'?'off':'unk',s:id===sel?1:0,n:'',x:1},geometry:EX[id]}))]});
  const zlb=map.getSource('zlabels');if(zlb)zlb.setData({type:'FeatureCollection',features:ids.filter(id=>LB[id]).flatMap(id=>LB[id].map(c=>({type:'Feature',properties:{id,v:st(Z[id],d),s:id===sel?1:0,n:Z[id].name},geometry:{type:'Point',coordinates:c}})))});
  const tw=map.getSource('towns');if(tw)tw.setData(townPts())};
 /* one label point per town: the beach outline point nearest the middle of its stretches (so it sits on the shore, not out at sea) */
@@ -530,7 +530,8 @@ const answer0=()=>{const d=pick(),big=$('ans'),sub=$('ansSub'),wh=$('ansWhere');
   const v=st(Z[near],d),t=nextChange(Z[near],d),w=HEAD[v],km=nd<1?Math.max(10,Math.round(nd*100)*10)+' m':nd<10?nd.toFixed(1)+' km':Math.round(nd)+' km';
   big.textContent='Nearest beach: '+Z[near].name+', '+km;sub.textContent=(v==='unk'?'Rule not confirmed there':w[0].toUpperCase()+w.slice(1)+' there')+(t?until(t,d):'')+'.';return}
  setWhere(s.w);
- if(h.x&&RULES.zones[h.id].reach!=='low'){HL=[];big.dataset.v='unk';big.textContent='Rule not confirmed here';sub.textContent='Lower ground the tide uncovers, below '+Z[h.id].name+'. The council’s rule names “the beach”, so we can’t say it reaches this far out. Check the signs.';return}
+ if(h.x&&Z[h.id].ext==='off'){HL=[];big.dataset.v='off';big.textContent='Off lead here';sub.textContent='Outside the council’s ban area, so no order applies here.';return}
+ if(h.x&&!Z[h.id].ext){HL=[];big.dataset.v='unk';big.textContent='Rule not confirmed here';sub.textContent='Lower ground the tide uncovers, below '+Z[h.id].name+'. The council’s rule names “the beach”, so we can’t say it reaches this far out. Check the signs.';return}
  answerFor([h.id],d)};
 const answer=()=>{answer0();tideHead()};
 const TIDEICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M12 3v7m-3-3 3 3 3-3"/></svg>';

@@ -6,7 +6,7 @@ The councils' orders name "the beach" on a plan we can't read, so the page draws
 Each bit of ground goes to the nearest stretch, and stops at the stretch's own north and south ends."""
 import json, sys
 import numpy as np, shapely
-from shapely.geometry import shape, mapping, box, MultiPoint, Point
+from shapely.geometry import shape, mapping, box, MultiPoint, Point, Polygon, LineString
 from shapely.ops import unary_union, transform
 from pyproj import Transformer
 zp, tp = sys.argv[1], sys.argv[2]
@@ -16,6 +16,40 @@ res = json.load(open(zp)); tide = json.load(open(tp))
 fix = lambda g: shapely.make_valid(g).buffer(0)
 Z = {k: fix(transform(to_m, shape(v['geom']))) for k, v in res['zones'].items()}
 lo = fix(transform(to_m, shape(tide['levels'][0]))); hi = fix(transform(to_m, shape(tide['levels'][-1])))
+# Weston main beach: the area of the council's plan for order WSM-01 (summer dog ban) is bigger than the mapped sand.
+# Traced by hand from the plan (about +/-30 m): its east edge is the promenade, which is where our stretch's east edge
+# runs, and its west edge is this far out from there, at fractions of the way from the Grand Pier (0) to Royal Sands (1).
+PLAN_MAIN = [(0, 171), (.04, 170), (.11, 188), (.2, 235), (.25, 278), (.32, 297), (.42, 326), (.5, 334), (.62, 305), (.76, 268), (.9, 239), (1, 242)]
+def plan_polygon(g):
+    minx, miny, maxx, maxy = g.bounds; pts_e, pts_w, xs = [], [], []
+    n = int((maxy - miny) // 25) + 1
+    for i in range(n + 1):
+        y = maxy - (maxy - miny) * i / n; f = i / n
+        seg = g.intersection(LineString([(minx - 50, y), (maxx + 50, y)]))
+        if seg.is_empty: continue
+        xe = seg.bounds[2]; xs.append(xe); d = float(np.interp(f, [a for a, b in PLAN_MAIN], [b for a, b in PLAN_MAIN]))
+        pts_e.append((xe, y)); pts_w.append((xe - d, y))
+    # the stretch's east edge is notched where car parks are cut out; smooth it (rolling maximum) so the plan area is not
+    xm = [max(xs[max(0, j - 4):j + 5]) for j in range(len(xs))]
+    ds = [e[0] - w[0] for e, w in zip(pts_e, pts_w)]
+    pts_e = [(xm[j], pts_e[j][1]) for j in range(len(xs))]; pts_w = [(xm[j] - ds[j], pts_w[j][1]) for j in range(len(xs))]
+    return Polygon(pts_e + pts_w[::-1]).buffer(0).buffer(8).buffer(-8)
+from shapely.geometry import Polygon, LineString
+if 'main' in Z:
+    pm = plan_polygon(Z['main'])
+    # car parks on the sand stay cut out, as in build_zones.py
+    osm = json.load(open('data/osm.json')); parks = []
+    for e in osm['elements']:
+        t = e.get('tags', {})
+        if e['type'] == 'way' and t.get('amenity') == 'parking' and e.get('geometry') and len(e['geometry']) > 3:
+            parks.append(Polygon([to_m(q['lon'], q['lat']) for q in e['geometry']]).buffer(0))
+    Z['main'] = unary_union([Z['main'], pm]).buffer(0).difference(unary_union(parks))
+    res['zones']['main']['geom'] = json.loads(json.dumps(mapping(transform(to_ll, Z['main'].simplify(3)))), parse_float=lambda s: round(float(s), 5))
+    # share of the stretch under water at each tide height, for the new shape
+    for i, lv in enumerate(tide['levels']):
+        w = fix(transform(to_m, shape(lv)))
+        tide['cover']['main'][i] = round(Z['main'].intersection(w).area / Z['main'].area, 2)
+    json.dump(tide, open(tp, 'w'), separators=(',', ':'))
 inter = hi.difference(lo).difference(unary_union([g.buffer(0) for g in Z.values()]).buffer(2)).buffer(0)
 # nearest stretch: Voronoi cells of points along each stretch's outline
 names, pts = [], []
