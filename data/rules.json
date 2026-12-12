@@ -24,6 +24,18 @@
     "somerset-water-safety": {
       "name": "Somerset Council: beach and water safety",
       "url": "https://www.somerset.gov.uk/beaches-ports-and-flooding/beach-and-water-safety/"
+    },
+    "ns-wsm01": {
+      "name": "North Somerset Council: order WSM-01 and plan (Weston beach)",
+      "url": "https://n-somerset.gov.uk/sites/default/files/2023-12/WSM-01%20Weston-super-Mare%20beach%20-%20no%20dogs%20%28May%20to%20Sept%29.pdf"
+    },
+    "ns-wsm02": {
+      "name": "North Somerset Council: order WSM-02 and plan (Marine Lake)",
+      "url": "https://n-somerset.gov.uk/sites/default/files/2023-12/WSM-02%20Weston-super-Mare%20Marine%20Lake%20-%20no%20dogs.pdf"
+    },
+    "somerset-burnham-plan": {
+      "name": "Somerset Council: Burnham beach areas and dog bans (plan, 2014)",
+      "url": "https://somersetcc.sharepoint.com/:b:/s/SCCPublic/EesIdZiX4LFBlGNoOUNg9XgBP-5UD3EJWwrgE4tydpS6Vw?e=uiXUmz"
     }
   },
   "zones": {
@@ -35,7 +47,11 @@
         "ns-beaches"
       ],
       "checked": "2026-12-06",
-      "confirmed": true
+      "confirmed": true,
+      "ext": "same",
+      "notes": [
+        "No dog order covers this beach, so the same rule applies on the sand all the way down to the lowest tide."
+      ]
     },
     "marine": {
       "name": "Weston Marine Lake",
@@ -43,12 +59,14 @@
       "default": "no",
       "notes": [
         "Covers the lake beach, the lower apron and the water. Assistance dogs are exempt.",
-        "You can still walk your dog over the causeway, which is a public right of way."
+        "You can still walk your dog over the causeway, which is a public right of way.",
+        "The order's plan covers the lake itself, with its lower walkway and beach. The sand outside the lake is not covered."
       ],
       "sources": [
-        "ns-dog-control"
+        "ns-dog-control",
+        "ns-wsm02"
       ],
-      "checked": "2026-12-06",
+      "checked": "2026-12-12",
       "confirmed": true
     },
     "north": {
@@ -60,7 +78,11 @@
         "ns-beaches"
       ],
       "checked": "2026-12-06",
-      "confirmed": true
+      "confirmed": true,
+      "ext": "same",
+      "notes": [
+        "No dog order covers this beach, so the same rule applies on the sand all the way down to the lowest tide."
+      ]
     },
     "main": {
       "name": "Weston main beach",
@@ -79,35 +101,42 @@
       ],
       "promenade": "weston",
       "notes": [
+        "The ban area follows the plan with order WSM-01: from the promenade out to a line a few hundred metres across the sand. We traced it by hand from the plan, so the edge is approximate. The lower ground beyond it is shown with the same rule, to keep you out of trouble.",
         "The summer ban covers the water as well as the sand. Assistance dogs are exempt.",
         "Before 9am and after 7pm, dogs can use this stretch even in summer.",
         "The car parks on the sand (Clifton Sands and Royal Sands) are left off the coloured area, as they’re for cars. Keep your dog close there."
       ],
       "sources": [
-        "ns-beaches"
+        "ns-beaches",
+        "ns-wsm01"
       ],
-      "checked": "2026-12-06",
-      "confirmed": true
+      "checked": "2026-12-12",
+      "confirmed": true,
+      "ext": "same",
+      "extNote": "The council's plan stops at the edge of the ban area, so strictly no order applies further out. But you would have to cross the ban area to get there, and the council could still move you on, so we show the same rule all the way down to the lowest tide."
     },
     "uphill": {
       "name": "Weston south beach",
       "span": "Royal Sands to Uphill",
       "default": "off",
       "notes": [
-        "The car parks on the sand (Royal Sands and Uphill beach) are left off the coloured area, as they’re for cars. Keep your dog close there."
+        "The car parks on the sand (Royal Sands and Uphill beach) are left off the coloured area, as they’re for cars. Keep your dog close there.",
+        "No dog order covers this beach, so the same rule applies on the sand all the way down to the lowest tide."
       ],
       "sources": [
         "ns-beaches"
       ],
       "checked": "2026-12-06",
-      "confirmed": true
+      "confirmed": true,
+      "ext": "same"
     },
     "brean": {
       "name": "Brean and Berrow",
       "span": "Brean Down to Maddocks Slade",
       "default": "off",
       "notes": [
-        "Dogs must be under control or on a lead."
+        "Dogs must be under control or on a lead.",
+        "No dog order covers this beach, so the same rule applies on the sand all the way down to the lowest tide."
       ],
       "warnings": [
         "Cars can drive and park on these beaches, so keep your dog close near the access points."
@@ -116,7 +145,8 @@
         "somerset-beaches"
       ],
       "checked": "2026-12-06",
-      "confirmed": true
+      "confirmed": true,
+      "ext": "same"
     },
     "b3": {
       "name": "Burnham beach area 3",
@@ -131,12 +161,14 @@
       ],
       "promenade": "burnham",
       "notes": [
-        "The summer ban includes the esplanade steps."
+        "The summer ban includes the esplanade steps.",
+        "The council's plan marks the stretches along the shore but doesn't say how far out they reach, so the ground further out is shown as not confirmed."
       ],
       "sources": [
-        "somerset-beaches"
+        "somerset-beaches",
+        "somerset-burnham-plan"
       ],
-      "checked": "2026-12-06",
+      "checked": "2026-12-12",
       "confirmed": true
     },
     "b1": {
@@ -145,12 +177,14 @@
       "default": "no",
       "promenade": "burnham",
       "notes": [
-        "Banned all year on the sand, the jetty and the esplanade steps."
+        "Banned all year on the sand, the jetty and the esplanade steps.",
+        "The council's plan marks the stretches along the shore but doesn't say how far out they reach, so the ground further out is shown as not confirmed."
       ],
       "sources": [
-        "somerset-beaches"
+        "somerset-beaches",
+        "somerset-burnham-plan"
       ],
-      "checked": "2026-12-06",
+      "checked": "2026-12-12",
       "confirmed": true
     },
     "b2": {
@@ -166,12 +200,14 @@
       ],
       "promenade": "burnham",
       "notes": [
-        "The summer ban includes the esplanade steps."
+        "The summer ban includes the esplanade steps.",
+        "The council's plan marks the stretches along the shore but doesn't say how far out they reach, so the ground further out is shown as not confirmed."
       ],
       "sources": [
-        "somerset-beaches"
+        "somerset-beaches",
+        "somerset-burnham-plan"
       ],
-      "checked": "2026-12-06",
+      "checked": "2026-12-12",
       "confirmed": true
     }
   },

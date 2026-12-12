@@ -108,3 +108,5 @@ Source URLs:
 2. Make the headline km follow the map view.
 3. Draw the promenades from OSM footway or road geometry.
 4. Refresh the base map now and then by running the "Build base map" workflow. If the file grows past GitHub's limits, move it to Cloudflare R2.
+
+4b. `tools/build_reach.py data/zones.json data/tide-water.json` (run after build_zones.py) adds `ext` (the ground the tide uncovers below each stretch, down to the 0 m line) and `labels` (label spots along each stretch) to data/zones.json. The page draws `ext` as not confirmed unless the stretch has `"reach": "low"` in data/rules.json (the council order is confirmed to reach the low water mark). `tools/fetch_access_names.py` names open access land from OpenStreetMap (run in the Fetch open access land Action). The map is always the light style; only the menus follow dark mode.
