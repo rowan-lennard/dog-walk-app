@@ -1,0 +1,16 @@
+{
+  "name": "Walkies: dog beach map",
+  "short_name": "Walkies",
+  "description": "Where dogs can go on the Somerset beaches, and when.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1eee6",
+  "theme_color": "#0e8a73",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
