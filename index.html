@@ -336,7 +336,7 @@ const desc=z=>{if(z.v==='unk')return z.unk;if(!z.rules)return LBL[z.v]+' all yea
 const $=id=>document.getElementById(id);
 const day=$('day'),hour=$('hour'),sheet=$('sheet'),body=$('body'),one=$('one');
 const pick=()=>{const [y,m,d]=(day.value||ymd(new Date())).split('-').map(Number);return new Date(y,m-1,d,0,+hour.value)};
-let sel=null,map=null;const G={},BB={},EX={},LB={};let XN=false;
+let sel=null,map=null;const G={},BB={},EX={},LB={},WH={};let XN=false;
 const peek=()=>parseInt(getComputedStyle(document.documentElement).getPropertyValue('--peek'));
 
 /* ---- sheet: peek / half / full, drag or tap ---- */
@@ -440,7 +440,7 @@ one.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!
 /* draw the stretches with their status at the picked time */
 const paint=()=>{if(!map||!map.getSource('zones'))return;const d=pick();
  map.getSource('zones').setData({type:'FeatureCollection',features:[...ids.filter(id=>G[id]).map(id=>({type:'Feature',properties:{id,v:st(Z[id],d),s:id===sel?1:0,n:Z[id].name,x:0},geometry:G[id]})),
-  ...ids.filter(id=>EX[id]).map(id=>({type:'Feature',properties:{id,v:Z[id].ext==='same'?st(Z[id],d):Z[id].ext==='off'?'off':'unk',s:id===sel?1:0,n:'',x:1},geometry:EX[id]}))]});
+  ...ids.filter(id=>EX[id]).map(id=>({type:'Feature',properties:{id,v:Z[id].ext==='same'?st(Z[id],d):Z[id].ext==='off'?'off':'unk',s:id===sel?1:0,n:'',x:Z[id].ext==='same'&&WH[id]?2:1},geometry:Z[id].ext==='same'&&WH[id]?WH[id]:EX[id]}))]});
  const zlb=map.getSource('zlabels');if(zlb)zlb.setData({type:'FeatureCollection',features:ids.filter(id=>LB[id]).flatMap(id=>LB[id].map(c=>({type:'Feature',properties:{id,v:st(Z[id],d),s:id===sel?1:0,n:Z[id].name},geometry:{type:'Point',coordinates:c}})))});
  const tw=map.getSource('towns');if(tw)tw.setData(townPts())};
 /* one label point per town: the beach outline point nearest the middle of its stretches (so it sits on the shore, not out at sea) */
@@ -738,8 +738,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    /* not confirmed (Rowan's pick, 10 Dec): violet stripes at right angles to the no-dogs stripes, over a light violet wash, with a thin violet edge */
    {id:'z-unkwash',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-color':C.unk,'fill-opacity':.18}},
    {id:'z-unkfill',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-pattern':'unkstripes','fill-opacity':['case',['==',['get','x'],1],.55,1]}},
-   {id:'z-unkline',type:'line',source:'zones',filter:['all',['==',['get','v'],'unk'],['!=',['get','x'],1]],layout:{'line-join':'round'},paint:{'line-color':C.unk,'line-width':1.6,'line-offset':.8}},
-   {id:'z-line',type:'line',source:'zones',filter:['all',['!=',['get','v'],'unk'],['!=',['get','x'],1]],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
+   {id:'z-unkline',type:'line',source:'zones',filter:['all',['==',['get','v'],'unk'],['==',['get','x'],0]],layout:{'line-join':'round'},paint:{'line-color':C.unk,'line-width':1.6,'line-offset':.8}},
+   {id:'z-line',type:'line',source:'zones',filter:['all',['!=',['get','v'],'unk'],['==',['get','x'],0]],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
    /* the sea at the picked time (tide-water.json), over the beaches so you can see how much sand is left */
    {id:'tide-fill',type:'fill',source:'tidewater',paint:{'fill-color':C.sea,'fill-opacity':.8}},
    {id:'tide-edge',type:'line',source:'tideedge',minzoom:10,layout:{'line-join':'round'},paint:{'line-color':C.depth,'line-opacity':dark?.5:.55,'line-width':['interpolate',['linear'],['zoom'],10,.7,15,1.3]}},
@@ -867,7 +867,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  /* small repeating images for the "no dogs" stripes and the mud dots */
  function pattern(n,f){const a=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=f(x,y);if(c)a.set([1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).concat(255),(y*n+x)*4)}return {width:n,height:n,data:a}}
  ready.then(D=>{
-  for(const id of ids){const g=D.zones[id];if(!g)continue;Z[id].km=g.km;G[id]=g.geom;if(D.ext&&D.ext[id])EX[id]=D.ext[id];if(D.labels&&D.labels[id])LB[id]=D.labels[id];
+  for(const id of ids){const g=D.zones[id];if(!g)continue;Z[id].km=g.km;G[id]=g.geom;if(D.ext&&D.ext[id])EX[id]=D.ext[id];if(D.whole&&D.whole[id])WH[id]=D.whole[id];if(D.labels&&D.labels[id])LB[id]=D.labels[id];
    const cs=ring(g.geom);BB[id]=[[Math.min(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1]))],[Math.max(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[1]))]];
    document.querySelector(`[data-k="${id}"]`).textContent=`${Z[id].span} · ≈${g.km} km`}
   /* soft limits: pan a little beyond the covered coast, no further */
@@ -877,7 +877,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const dl=[0,1,2].map(i=>'depth'+i).filter(l=>map.getLayer(l));
   map.on('click',e=>{if(Date.now()-NOCLICK<800)return;const bx=[[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],pr=pl.length&&map.queryRenderedFeatures(bx,{layers:pl})[0];
    const hz=hl.length&&map.queryRenderedFeatures([[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]],{layers:hl})[0];if(hz)return showHaz(hz.properties.id);
-   if(pr)return showProm(pr.properties.id);const f=map.queryRenderedFeatures(bx,{layers:zl})[0];if(f)return select(f.properties.id,true,f.properties.x===1||f.properties.x===true);
+   if(pr)return showProm(pr.properties.id);const fs=map.queryRenderedFeatures(bx,{layers:zl}),f=fs.find(q=>q.properties.x===0)||fs[0];if(f)return select(f.properties.id,true,f.properties.x>=1);
    const dp=dl.length&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:dl})[0];if(dp)return showDepth(dp.properties.m);
    const hw=map.getLayer('hw')&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['hw']})[0];if(hw)return showHW();
    const ac=['walk-access','walk-margin'].filter(i=>map.getLayer(i));if(ac.length&&map.queryRenderedFeatures(e.point,{layers:ac})[0])return showAccess();select(null)});
