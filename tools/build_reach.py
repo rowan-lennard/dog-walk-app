@@ -90,4 +90,8 @@ for k, g in Z.items():
     labels[k] = [[round(v, 5) for v in to_ll(p.x, p.y)] for p in pts]
 res['labels'] = labels
 print({k: len(v) for k, v in labels.items()})
+# the 'Lowest tide' line drawn on the map = the edge of the sea at the lowest level, so it matches the zones
+for d in res.get('depth', []):
+    if d['m'] == 0:
+        d['geom'] = tide['edges'][0]
 json.dump(res, open(zp, 'w'), separators=(',', ':'))
