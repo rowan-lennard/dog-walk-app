@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,700,100,1;1,9..144,600,100,1&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f1eee6,#181d1b);--ink:light-dark(#1d2623,#eef1ec);--mute:light-dark(#56605d,#a8b2ad);--line:light-dark(#e4dccb,#343c39);--card:light-dark(#fffdf7,#1c2321);--off:light-dark(#0e8a73,#2bbf9e);--lead:light-dark(#e3a008,#f2b33d);--no:light-dark(#d7392b,#ff6655);--unk:light-dark(#7a4fd0,#b598ff);--on-off:light-dark(#fff,#0b1a16);--sea-ink:light-dark(#2f6170,#86aeb8);--stripes:repeating-linear-gradient(45deg,var(--no) 0 3px,color-mix(in srgb,var(--no) 18%,transparent) 3px 7px);--unkstripes:repeating-linear-gradient(-45deg,var(--unk) 0 3px,color-mix(in srgb,var(--unk) 18%,transparent) 3px 7px);--peek:142px}
+:root{color-scheme:light dark;--nav:calc(60px + env(safe-area-inset-bottom));--bg:light-dark(#f1eee6,#181d1b);--ink:light-dark(#1d2623,#eef1ec);--mute:light-dark(#56605d,#a8b2ad);--line:light-dark(#e4dccb,#343c39);--card:light-dark(#fffdf7,#1c2321);--off:light-dark(#0e8a73,#2bbf9e);--lead:light-dark(#e3a008,#f2b33d);--no:light-dark(#d7392b,#ff6655);--unk:light-dark(#7a4fd0,#b598ff);--on-off:light-dark(#fff,#0b1a16);--sea-ink:light-dark(#2f6170,#86aeb8);--stripes:repeating-linear-gradient(45deg,var(--no) 0 3px,color-mix(in srgb,var(--no) 18%,transparent) 3px 7px);--unkstripes:repeating-linear-gradient(-45deg,var(--unk) 0 3px,color-mix(in srgb,var(--unk) 18%,transparent) 3px 7px);--peek:142px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
@@ -22,7 +22,7 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 .maplibregl-ctrl-attrib{font-size:10px}
 /* attribution, as komoot does it: credits show when the map opens, then fold into a faint outlined "i" in the
    bottom-left corner, just above the sheet; tapping it opens the credits again */
-.maplibregl-ctrl-bottom-left{bottom:var(--peek)}
+.maplibregl-ctrl-bottom-left{bottom:calc(var(--peek) + var(--nav))}
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib{margin:0 0 4px 8px;border-radius:12px;background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--mute);line-height:16px;box-shadow:none}
 .maplibregl-ctrl-attrib-button{list-style:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356605d' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Ccircle cx='12' cy='7.6' r='.4' fill='%2356605d'/%3E%3C/svg%3E") center/22px no-repeat!important;height:24px!important;min-height:0!important;width:24px!important;display:block;background-color:transparent!important}
 @media (prefers-color-scheme:dark){.maplibregl-ctrl-attrib-button{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8b2ad' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v6'/%3E%3Ccircle cx='12' cy='7.6' r='.4' fill='%23a8b2ad'/%3E%3C/svg%3E")!important}}
@@ -67,7 +67,7 @@ button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--o
 .res[hidden]{display:none}
 
 /* bottom sheet */
-.sheet{position:fixed;z-index:1001;left:0;right:0;bottom:0;height:92dvh;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgb(0 0 0/.2);display:flex;flex-direction:column;transform:translateY(calc(92dvh - var(--peek)));transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.sheet{position:fixed;z-index:1001;left:0;right:0;bottom:var(--nav);height:calc(92dvh - var(--nav));background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgb(0 0 0/.2);display:flex;flex-direction:column;transform:translateY(calc(92dvh - var(--nav) - var(--peek)));transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
 .sheet.drag{transition:none}
 .head{flex:none;padding:0 16px 10px;cursor:grab;touch-action:none;user-select:none}
 .handle{display:block;width:100%;height:24px;border:0;background:none;cursor:pointer;position:relative}
@@ -125,6 +125,19 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 .tiles svg{width:60px;height:60px;border-radius:13px;display:block;outline:3px solid transparent;outline-offset:0}
 .tiles button[aria-pressed=true] svg{outline-color:var(--off)}.tiles button[aria-pressed=true]{color:var(--off);font-weight:600}
 .tiles button:focus-visible svg{outline-color:var(--ink)}
+/* bottom tabs: Map, Walks, Dog guide, Saved */
+.tabs{position:fixed;z-index:1300;left:0;right:0;bottom:0;height:var(--nav);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line)}
+.tabs button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute)}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-current=page]{color:var(--off)}
+.tabs button:focus-visible{outline:3px solid var(--off);outline-offset:-3px;border-radius:10px}
+.page{position:fixed;z-index:1200;left:0;right:0;top:0;bottom:var(--nav);overflow:auto;background:var(--bg);padding:calc(max(6px,env(safe-area-inset-top)) + 16px) 16px 24px}
+.page[hidden]{display:none}
+.page>div{max-width:640px;margin:0 auto}
+.page h1{font-family:Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 1;font-size:30px;line-height:1.15;margin:0 0 6px;color:var(--off)}
+.page details:first-of-type{margin-top:14px}
+.page p{margin:8px 0}
+
 @media(min-width:900px){#layPop{left:auto;right:64px;bottom:auto;top:150px;width:380px;border-radius:14px;max-height:calc(100dvh - 180px)}}
 #keyPop{top:52px}.pop[hidden]{display:none}.pop h3{margin:0 0 6px;font-size:16px}.pop p{margin:8px 0}
 .pop label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}.pop input{width:20px;height:20px;accent-color:var(--off);flex:none}
@@ -150,7 +163,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
 .key p{margin:6px 0}
 
 @media(min-width:900px){
- .sheet{top:12px;bottom:12px;left:12px;right:auto;width:390px;height:auto;border-radius:16px;transform:none!important}
+ .sheet{top:12px;bottom:calc(var(--nav) + 12px);left:12px;right:auto;width:390px;height:auto;border-radius:16px;transform:none!important}
  .handle{display:none}.head{cursor:default;padding-top:18px}.big{font-size:32px}
  .topbar{left:414px;top:22px;right:auto;width:min(720px,calc(100vw - 440px))}
  .maplibregl-ctrl-top-right{top:auto}
@@ -205,7 +218,22 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
   <details id="dStretch"><summary>Stretches <span class="small" id="cnt"></span></summary><p class="small" id="none" hidden>No stretches in this part of the map. Search for a beach or tap the locate button.</p><ul class="zl" id="zl"></ul></details>
   <details id="dTide"><summary>Tides <span class="small" id="tideSum"></span></summary><div id="tideBox"><p class="small">Loading the tide times…</p></div></details>
   <details><summary>Coming up</summary><p class="small" style="margin:0 0 10px">The next rule changes after the time you picked. In a finished app, these would be alerts for your saved beaches.</p><ol id="next"></ol></details>
-  <details id="dLaw"><summary>Looking after your dog outdoors</summary>
+  <details class="key"><summary>Sources</summary>
+   <p class="small">Rules from the North Somerset Council and Somerset Council websites, checked <span id="checked">6 Dec 2026</span>. Beach shapes and the map from OpenStreetMap, drawn with Protomaps; where one stretch ends and the next begins is approximate. The tide goes out a long way on this coast and the mud is dangerous, so stay on firm sand. Signs on the beach always win.</p>
+  </details>
+ </div>
+</section>
+
+
+<main class="page" id="pWalks" hidden><div>
+ <h1>Walks</h1>
+ <p>Dog-friendly walks are coming: loops that join beaches, the coast path and green spaces, with the lead rules for each part.</p>
+ <p class="small">For now, use the Map tab to see beach rules, the coast path, rights of way and access land.</p>
+</div></main>
+<main class="page" id="pDog" hidden><div>
+ <h1>Dog guide</h1>
+ <p class="small">What the law says, and what's just good manners. England only; Scotland and Northern Ireland have their own rules. Every item links to its source and was checked on 12 Dec 2026.</p>
+  <details id="dLaw" open><summary>The law</summary>
    <p class="small" style="margin:0 0 6px">The basics for England, checked <b>12 Dec 2026</b> on GOV.UK. Scotland and Northern Ireland have their own rules. Each topic opens for more.</p>
    <details class="more"><summary>Collar, tag and microchip</summary>
     <p>In a public place your dog must wear a collar and tag with your name and address. It must also be microchipped and registered by 8 weeks old, and you must keep the details up to date, for example when you move. You can be fined up to £500 if it isn't chipped.</p>
@@ -238,12 +266,25 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
     <p>Always clean up after your dog, because the poo can make people, livestock and wildlife ill. Don't leave bags of poo lying around to collect later. If there's no public bin, take it home.</p>
     <p class="small">Source: <a href="https://www.gov.uk/government/publications/the-countryside-code/the-countryside-code-advice-for-countryside-visitors">GOV.UK: The Countryside Code</a> (guidance, updated 26 May 2023). Councils can make clearing up a legal rule in some places, see the council rules above.</p></details>
   </details>
-  <details class="key"><summary>Sources</summary>
-   <p class="small">Rules from the North Somerset Council and Somerset Council websites, checked <span id="checked">6 Dec 2026</span>. Beach shapes and the map from OpenStreetMap, drawn with Protomaps; where one stretch ends and the next begins is approximate. The tide goes out a long way on this coast and the mud is dangerous, so stay on firm sand. Signs on the beach always win.</p>
-  </details>
- </div>
-</section>
-
+</div></main>
+<main class="page" id="pSaved" hidden><div>
+ <h1>Saved</h1>
+ <p>Your saved beaches and walks will live here, with a heads-up when their rules change.</p>
+ <p class="small">Not built yet. For now, search for a beach on the Map tab.</p>
+</div></main>
+<nav class="tabs" id="tabs" aria-label="Sections">
+ <button data-t="map" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+ <button data-t="pWalks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8"/></svg>Walks</button>
+ <button data-t="pDog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5M9 7h7M9 11h5"/></svg>Dog guide</button>
+ <button data-t="pSaved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
+</nav>
+<script>
+/* bottom tabs: the map stays underneath, the other pages cover it */
+(()=>{const tabs=document.getElementById('tabs');tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ for(const x of tabs.children)x.setAttribute('aria-current',x===b?'page':'false');
+ for(const pg of document.querySelectorAll('.page'))pg.hidden=pg.id!==b.dataset.t;
+ const pg=document.getElementById(b.dataset.t);if(pg)pg.scrollTop=0})})();
+</script>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/pmtiles.js"></script>
 <script src="vendor/basemaps.js"></script>
