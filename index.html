@@ -190,7 +190,7 @@ summary .small{font-weight:400;margin-left:auto;margin-right:14px}
   <p><i class="sw" data-v="prom"></i><b>On lead promenade.</b></p>
   <p><i class="sw" data-v="unk"></i><b>Not confirmed.</b> Check the signs.</p>
   <p><svg class="hz" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--card)" stroke="var(--line)"/><path d="M12 5 19.5 18h-15Z" fill="var(--ink)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="1.5"/><path d="M12 9.5v4" stroke="var(--card)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.1" fill="var(--card)"/></svg><b>Hazard.</b> Tap it for details.</p>
-  <p class="small">P car park, bus stop, and steps, slipways or gates onto the sand show as you zoom in.</p>
+  <p class="small">P car park and bus stop icons show as you zoom in. Steps show as thick dashed lines.</p>
  </div>
 </div>
 
@@ -222,7 +222,8 @@ const SRC=k=>[RULES.sources[k].name,RULES.sources[k].url];
 const fmt=iso=>{const [y,m,d]=iso.split('-').map(Number);return d+' '+MON[m-1]+' '+y};
 const md=s=>s.split('-').map(Number);
 /* zones: v is the default; rules are the exceptions (from/to are [month,day], h is [start,end) hours) */
-const Z=Object.fromEntries(Object.entries(RULES.zones).map(([k,z])=>[k,{name:z.name,span:z.span,v:z.default,
+const cap=n=>n.replace(/(^|\s)([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/ And /g,' and ');
+const Z=Object.fromEntries(Object.entries(RULES.zones).map(([k,z])=>[k,{name:cap(z.name),span:z.span,v:z.default,
  rules:z.times&&z.times.map(t=>({v:t.dogs,from:md(t.from),to:md(t.to),...(t.hours?{h:t.hours}:{})})),
  prom:z.promenade,notes:z.notes,warn:z.warnings,src:z.sources.map(SRC),checked:fmt(z.checked),
  /* not confirmed: never show a guessed rule as fact, only the 'Not confirmed' text */
@@ -516,7 +517,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  const base=new URL('.',location.href).href,dark=matchMedia('(prefers-color-scheme:dark)').matches;
  const proto=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',proto.tile);
  /* "Seaside" style (map-style/seaside-style-spec.md): quiet inland, bright coastal band, sand and rule colours on top */
- const C=dark?{sea:'#12302f',land:'#181d1b',band:'#232a27',mud:'#3b372d',dots:'#5a4d2d',sand:'#74653b',coast:'#2d5a58',flat:'#6e5f38',flatmud:'#3b372d',marsh:'#2f3a26',offbase:'#8a7440',bone:'#f2b33d',pier:'#a3b0ae',edge:'#232a27',label:'#b3bcb6',water:'#8fc2bd',depth:'#5b9a96',
+ const C=dark?{sea:'#12302f',land:'#181d1b',band:'#232a27',mud:'#3b372d',dots:'#5a4d2d',sand:'#74653b',coast:'#2d5a58',flat:'#6e5f38',flatmud:'#3b372d',marsh:'#2f3a26',offbase:'#8a7440',bone:'#f2b33d',pier:'#68746f',edge:'#232a27',label:'#b3bcb6',water:'#8fc2bd',depth:'#5b9a96',
    off:'#2bbf9e',lead:'#f2b33d',no:'#ff6655',unk:'#b598ff',major:'#5b6661',majorCase:'#1b201e',minor:'#47514c',minorCase:'#1b201e',path:'#5a5444',green:'#18221c',wood:'#18221c',bld:'#2c3431'}
   :{sea:'#b7dbd8',land:'#f1eee6',band:'#fdfaf2',mud:'#cdbfa0',dots:'#d6c7a4',sand:'#f5d996',coast:'#f4fbfa',flat:'#eddba5',flatmud:'#cdbfa0',marsh:'#c4d19c',offbase:'#f6dc8e',bone:'#b87800',pier:'#3d4b4f',edge:'#fdfaf2',label:'#4e5856',water:'#2f6a69',depth:'#4f8d8b',
    off:'#0e8a73',lead:'#e3a008',no:'#d7392b',unk:'#7a4fd0',major:'#d6d2c8',majorCase:'#c9c4b8',minor:'#fbf9f3',minorCase:'#e3ddcf',path:'#d9cfba',green:'#e6eadb',wood:'#dfe6d3',bld:'#e6e1d6'};
@@ -534,6 +535,12 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  const pmURL=fetch(R2,{headers:{Range:'bytes=0-15'}}).then(r=>r.status===206?R2:null).catch(()=>null).then(u=>'pmtiles://'+(u||base+'data/somerset.pmtiles'));
  const ready=Promise.all([fetch('data/zones.json').then(r=>r.json()),pmURL,fetch('data/walk.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/coast.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/access.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/habitats.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,pmU,W,CP,AC,HB])=>{
   const L=basemaps.layers('pm',flavor,{lang:'en'}),at=id=>L.findIndex(l=>l.id===id);
+  /* one rule for every minor way (streets, paths, tracks, steps): they all appear at zoom 13 and grow on the same curve, so neighbouring paths never differ */
+  const way=['interpolate',['exponential',1.6],['zoom'],13,.6,15,2,18,9],noSteps=f=>['all',f,['!=','kind_detail','steps']];
+  for(const l of L){
+   if(['roads_other','roads_minor','roads_minor_service','roads_bridges_other','roads_bridges_minor','roads_tunnels_other','roads_tunnels_minor'].includes(l.id)){l.minzoom=13;l.paint['line-width']=way;if(/other/.test(l.id))l.filter=noSteps(l.filter)}
+   if(['roads_minor_casing','roads_minor_service_casing','roads_bridges_minor_casing','roads_bridges_other_casing','roads_tunnels_minor_casing','roads_tunnels_other_casing'].includes(l.id))l.minzoom=13}
+  /* green spaces: paths draw over the fills (rights of way, access land, dunes, reserves) */
   const piers=L.filter(l=>l.id==='landuse_pier'||l.id==='roads_pier');for(const l of piers)L.splice(at(l.id),1);
   const src={pm:{type:'vector',url:pmU,attribution:'<a href="https://protomaps.com">Protomaps</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
    zones:{type:'geojson',data:{type:'FeatureCollection',features:[]}},tidewater:{type:'geojson',data:{type:'FeatureCollection',features:[]}},tideedge:{type:'geojson',data:{type:'FeatureCollection',features:[]}},towns:{type:'geojson',data:{type:'FeatureCollection',features:[]}},intersea:{type:'geojson',data:{type:'FeatureCollection',features:[]}},habmud:{type:'geojson',attribution:'Habitats © <a href="https://www.data.gov.uk/dataset/4b6ddab7-6c0f-4407-946e-d6499f19fcde/priority-habitats-inventory-england">Natural England</a>',data:{type:'FeatureCollection',features:(HB?HB.features:[]).filter(f=>f.properties.k==='mud')}},habmarsh:{type:'geojson',data:{type:'FeatureCollection',features:(HB?HB.features:[]).filter(f=>f.properties.k==='marsh')}},me:{type:'geojson',data:{type:'FeatureCollection',features:[]}}};
@@ -549,7 +556,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const sea=[];
   if(D.mud){src.mud={type:'geojson',data:D.mud};
    sea.push({id:'mud',type:'fill',source:'mud',paint:{'fill-color':C.mud}},{id:'mud-dots',type:'fill',source:'mud',paint:{'fill-pattern':'dots'}})}
-  sea.push({id:'coastline',type:'line',source:'pm','source-layer':'water',filter:['==',['geometry-type'],'Polygon'],minzoom:9,paint:{'line-color':C.coast,'line-width':['interpolate',['linear'],['zoom'],9,.4,15,1],'line-opacity':.7}});
+  sea.push({id:'coastline',type:'line',source:'pm','source-layer':'water',filter:['all',['==',['geometry-type'],'Polygon'],['==',['get','kind'],'ocean']],minzoom:9,paint:{'line-color':C.coast,'line-width':['interpolate',['linear'],['zoom'],9,.4,15,1],'line-opacity':.7}});
   /* depth lines from EMODnet's seabed grid (build_zones.py): the lowest-tide line (0 m below LAT) solid,
      then 2 m dashed and 5 m dotted, each fainter, as in style option B, with small labels along them */
   const DEP={0:{o:.3,t:'Lowest tide'},2:{o:.24,dash:[5,3.75],t:'2 m'},5:{o:.2,dash:[1.25,3.75],t:'5 m'}};
@@ -567,7 +574,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   if(D.highwater){src.hw={type:'geojson',data:{type:'Feature',properties:{},geometry:D.highwater}};
    hwL.push({id:'hw-case',type:'line',source:'hw',minzoom:12,layout:{'line-join':'round'},paint:{'line-color':C.edge,'line-opacity':.6,'line-width':['interpolate',['linear'],['zoom'],12,2.5,14,3.5,17,5]}},
     {id:'hw',type:'line',source:'hw',minzoom:10,layout:{'line-join':'round'},paint:{'line-color':C.depth,'line-opacity':dark?.5:.55,'line-width':['interpolate',['linear'],['zoom'],10,.7,14,1.3,17,2.2]}},
-    {id:'hw-lbl',type:'symbol',source:'hw',minzoom:13,layout:{'symbol-placement':'line','symbol-spacing':360,'text-field':'High tide','text-font':['Noto Sans Italic'],'text-size':10.5,
+    {id:'hw-lbl',type:'symbol',source:'hw',minzoom:11.5,layout:{'symbol-placement':'line','symbol-spacing':360,'text-field':'High tide','text-font':['Noto Sans Italic'],'text-size':10.5,
      'text-max-angle':45,'text-offset':[0,.8],'text-padding':6},paint:{'text-color':C.depth,'text-halo-color':C.edge,'text-halo-width':1.6}})}
   add('water',...sea);
   /* water names (OSM bays, plus the Bristol Channel placed in deep water by build_zones.py), italic as in the mockups */
@@ -581,6 +588,11 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const col=['match',['get','v'],'lead',C.lead,'no',C.no,'unk',C.unk,C.off],firstLabel=L.find(l=>l.type==='symbol'&&l.source==='pm').id,mid=[];
   const inset=['interpolate',['linear'],['zoom'],10,1.5,14,1.25]; /* half the outline width, so each outline sits just inside its own area (positive = right of the line, which is inside for these rings on screen) */
   mid.push(
+   /* the land the tide uncovers (sand, mud, saltmarsh) sits under the rule areas, so it never hides a no-dogs zone */
+   {id:'inter-sand',type:'fill',source:'intersea',paint:{'fill-color':C.flat}},
+   {id:'inter-mud',type:'fill',source:'habmud',paint:{'fill-color':C.flatmud}},
+   {id:'inter-mud-dots',type:'fill',source:'habmud',paint:{'fill-pattern':'dots'}},
+   {id:'inter-marsh',type:'fill',source:'habmarsh',paint:{'fill-color':C.marsh}},
    {id:'z-fill',type:'fill',source:'zones',filter:['match',['get','v'],['no','unk','off','lead'],false,true],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
    /* dogs allowed: a sand-yellow base with a trail of teal paw prints, so it still reads as a beach */
    {id:'z-offbase',type:'fill',source:'zones',filter:['==',['get','v'],'off'],paint:{'fill-color':C.offbase}},
@@ -596,11 +608,6 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    {id:'z-unkline',type:'line',source:'zones',filter:['==',['get','v'],'unk'],layout:{'line-join':'round'},paint:{'line-color':C.unk,'line-width':1.6,'line-offset':.8}},
    {id:'z-line',type:'line',source:'zones',filter:['!=',['get','v'],'unk'],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
    /* the sea at the picked time (tide-water.json), over the beaches so you can see how much sand is left */
-   /* the land the tide uncovers: sand by default, mud and saltmarsh where Natural England's habitat map says so (drawn under the sea at the picked time) */
-   {id:'inter-sand',type:'fill',source:'intersea',paint:{'fill-color':C.flat}},
-   {id:'inter-mud',type:'fill',source:'habmud',paint:{'fill-color':C.flatmud}},
-   {id:'inter-mud-dots',type:'fill',source:'habmud',paint:{'fill-pattern':'dots'}},
-   {id:'inter-marsh',type:'fill',source:'habmarsh',paint:{'fill-color':C.marsh}},
    {id:'tide-fill',type:'fill',source:'tidewater',paint:{'fill-color':C.sea,'fill-opacity':.8}},
    {id:'tide-edge',type:'line',source:'tideedge',minzoom:10,layout:{'line-join':'round'},paint:{'line-color':C.depth,'line-opacity':dark?.5:.55,'line-width':['interpolate',['linear'],['zoom'],10,.7,15,1.3]}},
    {id:'tide-lbl',type:'symbol',source:'tideedge',minzoom:11,layout:{'symbol-placement':'line','symbol-spacing':200,'text-field':['get','t'],'text-font':['Noto Sans Italic'],'text-size':10.5,'text-max-angle':40,'text-offset':[0,-.9],'text-padding':14,'text-optional':false},
@@ -628,8 +635,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   if(D.places){src.places={type:'geojson',data:D.places};
    const ic={'icon-image':['match',['get','k'],'parking','i-parking','bus','i-bus','i-access'],'icon-size':['interpolate',['linear'],['zoom'],14,.75,17,1],'icon-padding':1};
    mid.push({id:'parking',type:'symbol',source:'places',minzoom:12,filter:['==',['get','k'],'parking'],layout:{...ic,'icon-size':['interpolate',['linear'],['zoom'],12,.6,14,.75,17,1]}},
-    {id:'places',type:'symbol',source:'places',minzoom:14,filter:['all',['!=',['get','k'],'access'],['!=',['get','k'],'parking']],layout:ic},
-    {id:'access',type:'symbol',source:'places',minzoom:15,filter:['==',['get','k'],'access'],layout:{...ic,'icon-allow-overlap':true}})}
+    {id:'places',type:'symbol',source:'places',minzoom:14,filter:['all',['!=',['get','k'],'access'],['!=',['get','k'],'parking']],layout:ic}
+   )}
   /* 8. hazard markers */
   if(D.hazards){src.hazards={type:'geojson',data:{type:'FeatureCollection',features:Object.entries(D.hazards).filter(([k])=>H[k]).map(([k,c])=>({type:'Feature',properties:{id:k},geometry:{type:'Point',coordinates:c}}))}};
    mid.push({id:'hazards',type:'symbol',source:'hazards',minzoom:10.5,layout:{'icon-image':'i-hazard','icon-size':['interpolate',['linear'],['zoom'],11,.8,15,1.1],'icon-allow-overlap':true}})}
@@ -661,10 +668,17 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
     {id:'walk-stile',type:'circle',source:'walk',minzoom:15,filter:k('stile'),paint:{'circle-radius':['interpolate',['linear'],['zoom'],15,3,18,5],'circle-color':WK.stile,'circle-stroke-color':C.band,'circle-stroke-width':1.5}},
     {id:'walk-stile-lbl',type:'symbol',source:'walk',minzoom:16.5,filter:k('stile'),layout:{'text-field':'Stile','text-font':['Noto Sans Italic'],'text-size':10,'text-offset':[0,1.1],'text-anchor':'top'},paint:{'text-color':WK.stile,'text-halo-color':C.band,'text-halo-width':1.4}})}
   L.splice(at(firstLabel),0,...mid);
+  /* green spaces (open access land, coastal margin, dunes, reserves) sit under every road and path */
+  {const g=['walk-access','walk-access-line','walk-margin','walk-margin-line','walk-dune','walk-reserve'].filter(id=>at(id)>=0).map(id=>L.splice(at(id),1)[0]);
+   L.splice(at('roads_tunnels_other_casing'),0,...g)}
+  /* steps: thick dashes like Komoot, over the other paths */
+  L.splice(at('roads_bridges_highway')+1,0,{id:'steps',type:'line',source:'pm','source-layer':'roads',minzoom:13.5,filter:['==',['get','kind_detail'],'steps'],layout:{'line-join':'round','line-cap':'butt'},paint:{'line-color':dark?'#a39a84':'#7d705e','line-dasharray':[.35,.45],'line-width':['interpolate',['linear'],['zoom'],13.5,1.6,15,3,17,6,18,8]}});
   /* 10. selected stretch and the location dot, above the labels */
   /* labels: each stretch by name once you are zoomed in, the town by name further out. The selected stretch's label turns the colour of its rule, like a selected place on Google Maps */
   const rc=['match',['get','v'],'lead',C.bone,'no',C.no,'unk',C.unk,C.off];
   const lbl={'text-field':['get','n'],'text-font':['Noto Sans Medium'],'text-size':['interpolate',['linear'],['zoom'],13,11.5,16,14],'text-max-width':7,'text-padding':4};
+  /* names of parks and green spaces */
+  L.push({id:'green-names',type:'symbol',source:'pm','source-layer':'pois',minzoom:13.5,filter:['in',['get','kind'],['literal',['park','garden','nature_reserve','playground','recreation_ground','village_green','common','dog_park','golf_course','allotments','forest','wood','grass','protected_area','national_park']]],layout:{'text-field':['get','name'],'text-font':['Noto Sans Italic'],'text-size':['interpolate',['linear'],['zoom'],13.5,10.5,16,13],'text-max-width':7,'text-padding':3},paint:{'text-color':dark?'#8fbf93':'#3f7a4d','text-halo-color':C.band,'text-halo-width':1.5}});
   L.push({id:'z-names',type:'symbol',source:'zones',minzoom:13,filter:['==',['get','s'],0],layout:lbl,paint:{'text-color':C.label,'text-halo-color':C.band,'text-halo-width':1.6}},
    {id:'z-names-sel',type:'symbol',source:'zones',minzoom:11,filter:['==',['get','s'],1],layout:{...lbl,'text-allow-overlap':true,'text-size':['interpolate',['linear'],['zoom'],11,12,16,16]},paint:{'text-color':rc,'text-halo-color':C.band,'text-halo-width':2}},
    {id:'town-names',type:'symbol',source:'towns',minzoom:9.5,maxzoom:13,layout:{'text-field':['get','n'],'text-font':['Noto Sans Medium'],'text-size':['interpolate',['linear'],['zoom'],9.5,12,13,15],'text-max-width':8,'text-letter-spacing':.04},paint:{'text-color':C.label,'text-halo-color':C.band,'text-halo-width':1.8}},
@@ -672,7 +686,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   /* icons (car parks, bus stops, access points, hazards) go on top of everything except the location dot,
      which also gives them first place over the base map's labels when space is tight */
   if(coastLbl)L.splice(at('me'),0,...coastTop,coastLbl);
-  const iconL=['parking','places','access','hazards'].filter(id=>at(id)>=0).map(id=>L.splice(at(id),1)[0]);
+  const iconL=['parking','places','hazards'].filter(id=>at(id)>=0).map(id=>L.splice(at(id),1)[0]);
   L.splice(at('me'),0,...iconL);
   map=new maplibregl.Map({container:'map',attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,maxZoom:18,minZoom:9.5,center:[-2.99,51.3],zoom:10.5,
    style:{version:8,glyphs:base+'fonts/{fontstack}/{range}.pbf',sprite:base+'sprites/'+(dark?'dark':'light'),sources:src,layers:L}});
@@ -753,7 +767,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    access:'<rect width="56" height="56" fill="#e6eadb"/><rect x="8" y="10" width="40" height="36" rx="5" fill="#cfe2b5"/><path d="M12 38 36 14M12 46 46 12M24 46 46 24M36 46 46 36" stroke="#6aa04b" stroke-width="2"/>'};
    const W=window.WALK_GROUPS||{};
    const DET=[['tide','Tide',['tide-fill','tide-edge','tide-lbl','low-top','inter-sand','inter-mud','inter-mud-dots','inter-marsh']],['depth','Sea depth',(D.depth||[]).flatMap((d,i)=>['depth'+i,'depth'+i+'-lbl'])],['hw','High tide line',['hw-case','hw','hw-lbl']],
-    ['parking','Car parks',['parking']],['places','Bus stops and access',['places','access']],['hazards','Hazards',['hazards']],
+    ['parking','Car parks',['parking']],['places','Bus stops',['places']],['hazards','Hazards',['hazards']],
     ['paths','Paths and coast path',W.paths],['stiles','Stiles',W.stiles],['dunes','Dunes and reserves',W.dunes],['access','Access land',W.access]].filter(([,,ids])=>ids&&ids.some(id=>map.getLayer(id)));
    const GR=Object.fromEntries(DET.map(([k,,ids])=>[k,ids]));
    let off=[];try{off=JSON.parse(localStorage.getItem('layersOff')||'[]')}catch(e){}
