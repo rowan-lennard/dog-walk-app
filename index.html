@@ -732,10 +732,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    {id:'inter-marsh',type:'fill',source:'habmarsh',paint:{'fill-color':C.marsh}},
    {id:'z-fill',type:'fill',source:'zones',filter:['match',['get','v'],['no','unk','off','lead'],false,true],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
    /* dogs allowed: a sand-yellow base with a trail of teal paw prints, so it still reads as a beach */
-   {id:'z-offbase',type:'fill',source:'zones',filter:['==',['get','v'],'off'],paint:{'fill-color':C.offbase}},
    {id:'z-offhatch',type:'fill',source:'zones',filter:['==',['get','v'],'off'],paint:{'fill-pattern':'paws'}},
    /* on lead: the same sand base with amber bones */
-   {id:'z-leadbase',type:'fill',source:'zones',filter:['==',['get','v'],'lead'],paint:{'fill-color':C.offbase}},
    {id:'z-leadhatch',type:'fill',source:'zones',filter:['==',['get','v'],'lead'],paint:{'fill-pattern':'bones'}},
    {id:'z-nofill',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-color':C.no,'fill-opacity':.18}},
    {id:'z-hatch',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-pattern':'stripes'}},
@@ -897,7 +895,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    document.querySelector(`[data-k="${id}"]`).textContent=`${Z[id].span} · ≈${g.km} km`}
   /* soft limits: pan a little beyond the covered coast, no further */
   const all=union(ids);BOUND=[[all[0][0]-.3,all[0][1]-.09],[all[1][0]+.3,all[1][1]+.09]];map.setMaxBounds(BOUND);
-  const zl=['z-fill','z-offbase','z-leadbase','z-nofill','z-unkfill'];
+  const zl=['z-fill','z-offhatch','z-leadhatch','z-nofill','z-unkfill'];
   const pl=['prom-fill','prom-line','prom-unk'].filter(l=>map.getLayer(l)),hl=map.getLayer('hazards')?['hazards']:[];
   const dl=[0,1,2].map(i=>'depth'+i).filter(l=>map.getLayer(l));
   map.on('click',e=>{if(Date.now()-NOCLICK<800)return;const bx=[[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],pr=pl.length&&map.queryRenderedFeatures(bx,{layers:pl})[0];
