@@ -375,6 +375,7 @@ const actions=id=>{if(!G[id])return '';const g=goal(id);
 const showOne=id=>{const z=Z[id],d=pick(),xo=XN&&z.ext==='off',v=xo?'off':st(z,d),p=z.prom?P[z.prom]:null,i=ids.indexOf(id);
  one.innerHTML=`<div class="one-top"><div><h2>${z.name}</h2><p class="small" style="margin:4px 0 10px">${z.span}${z.km?` · about ${z.km} km`:''}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  ${XN&&z.ext==='same'&&z.extNote?`<p class="small"><b>Lower ground.</b> ${z.extNote}</p>`:''}${XN&&!z.ext?`<p class="warn"><b>Not confirmed where you tapped.</b> That is lower ground the tide uncovers, below the beach we have mapped. The council’s rule names “the beach”, on a plan we can’t read, so we can’t say it reaches this far out. Check the signs.</p>`:''}<span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hm(d)}</span>
+ ${z.mud?`<p class="warn"><b>Mud:</b> soft mud is possible below the sand, and it shifts with the tide. Check before letting your dog run.</p>`:''}
  <p>${xo?'This is further out than the council’s ban area. The plan with the order stops at the edge shown on the map, so no order applies out here and dogs are allowed. Keep to the signs.':desc(z)}</p>${xo?'':(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
  ${v==='unk'||xo?'':`<details class="more"><summary>Rules through the year</summary><div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
  <p class="small" style="margin:0">Each month at noon</p></details>`}
@@ -427,7 +428,7 @@ const showProm=k=>{const p=P[k];sel=null;paint();
 const select=(id,fly,x)=>{sel=id;XN=!!x;
  one.hidden=!id;if(id){$('msg').hidden=true;showOne(id);if(snap<=1)setSnap(2);body.scrollTop=0}
  paint();answer();if(id&&fly)fit(BB[id],true,15);
- try{history.replaceState(null,'',id?'#'+id:location.pathname+location.search)}catch(e){}};
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
 one.addEventListener('click',e=>{const b=e.target.closest('[data-act=share]');if(!b||!sel)return;const z=Z[sel],u=shareURL(sel);
  if(navigator.share)navigator.share({title:z.name+': dog rules',text:z.name+': where dogs can go, and when.',url:u}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>{b.lastChild.textContent='Link copied'},()=>{})});
@@ -439,8 +440,8 @@ one.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!
   if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))step(dx<0?1:-1)})}
 /* draw the stretches with their status at the picked time */
 const paint=()=>{if(!map||!map.getSource('zones'))return;const d=pick();
- map.getSource('zones').setData({type:'FeatureCollection',features:[...ids.filter(id=>G[id]).map(id=>({type:'Feature',properties:{id,v:st(Z[id],d),s:id===sel?1:0,n:Z[id].name,x:0},geometry:G[id]})),
-  ...ids.filter(id=>EX[id]).map(id=>({type:'Feature',properties:{id,v:Z[id].ext==='same'?st(Z[id],d):Z[id].ext==='off'?'off':'unk',s:id===sel?1:0,n:'',x:Z[id].ext==='same'&&WH[id]?2:1},geometry:Z[id].ext==='same'&&WH[id]?WH[id]:EX[id]}))]});
+ map.getSource('zones').setData({type:'FeatureCollection',features:[...ids.filter(id=>G[id]).map(id=>({type:'Feature',properties:{id,v:st(Z[id],d),s:id===sel?1:0,n:Z[id].name,x:0,ol:Z[id].ext==='same'&&WH[id]?0:1},geometry:G[id]})),
+  ...ids.filter(id=>EX[id]).map(id=>({type:'Feature',properties:{id,v:Z[id].ext==='same'?st(Z[id],d):Z[id].ext==='off'?'off':'unk',s:id===sel?1:0,n:'',ol:Z[id].ext==='same'&&WH[id]?1:0,x:Z[id].ext==='same'&&WH[id]?2:1},geometry:Z[id].ext==='same'&&WH[id]?WH[id]:EX[id]}))]});
  const zlb=map.getSource('zlabels');if(zlb)zlb.setData({type:'FeatureCollection',features:ids.filter(id=>LB[id]).flatMap(id=>LB[id].map(c=>({type:'Feature',properties:{id,v:st(Z[id],d),s:id===sel?1:0,n:Z[id].name},geometry:{type:'Point',coordinates:c}})))});
  const tw=map.getSource('towns');if(tw)tw.setData(townPts())};
 /* one label point per town: the beach outline point nearest the middle of its stretches (so it sits on the shore, not out at sea) */
@@ -520,7 +521,7 @@ const answer0=()=>{const d=pick(),big=$('ans'),sub=$('ansSub'),wh=$('ansWhere');
  const setWhere=w=>{wh.innerHTML=w?SPOTW[w]+(w==='pin'?' · <button type="button" id="clrPin">Clear pin</button>':''):''};
  const hint=()=>{setWhere('');HL=[];big.dataset.v='';big.classList.add('hint');big.textContent='Tap a beach, or press and hold to drop a pin';sub.textContent=''};
  big.classList.remove('hint');
- if(sel&&Z[sel]){setWhere('');return answerFor([sel],d)}
+ if(sel&&Z[sel]){wh.textContent='Selected: '+Z[sel].name;return answerFor([sel],d)}
  const s=PIN?{p:PIN,w:'pin'}:ME?{p:ME,w:'me'}:null;
  if(!s||!ids.some(id=>G[id]))return hint();
  const h=hitAt(s.p,s.w==='me');
@@ -597,7 +598,7 @@ const preset=p=>{const n=new Date();if(p==='now'){day.value=ymd(n);hour.value=n.
 document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>preset(c.dataset.p)));
 day.addEventListener('change',render);day.addEventListener('input',render);hour.addEventListener('input',render);
 $('when').addEventListener('click',()=>{const c=$('ctl'),o=c.hidden;c.hidden=!o;$('when').setAttribute('aria-expanded',o)});
-preset('now');setSnap(1);
+preset('now');setSnap(0);
 
 /* ---- find a beach ---- */
 const TOWNS=[{k:'all',name:'All beaches',span:'Sand Bay to Burnham-on-Sea',ids},
@@ -670,6 +671,10 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   const L=basemaps.layers('pm',flavor,{lang:'en'}),at=id=>L.findIndex(l=>l.id===id);
   /* one rule for every minor way (streets, paths, tracks, steps): they all appear at zoom 13 and grow on the same curve, so neighbouring paths never differ */
   const way=['interpolate',['exponential',1.6],['zoom'],13,.6,15,2,18,9],noSteps=f=>['all',f,['!=','kind_detail','steps']];
+  /* roads: one calm look. Every road is the same light grey with a thin, slightly darker outline and round ends */
+  for(const l of L){if(!/^roads_/.test(l.id)||l.type!=='line'||/rail|pier|runway|taxiway|other/.test(l.id))continue;
+   l.layout={...(l.layout||{}),'line-cap':'round','line-join':'round'};
+   if(/casing/.test(l.id)){l.paint['line-color']='#cbc8bf';l.paint['line-width']=['interpolate',['linear'],['zoom'],9,0,9.5,.7,18,.9]}else l.paint['line-color']='#e8e6e0'}
   for(const l of L){
    if(['roads_other','roads_minor','roads_minor_service','roads_bridges_other','roads_bridges_minor','roads_tunnels_other','roads_tunnels_minor'].includes(l.id)){l.minzoom=13;l.paint['line-width']=way;if(/other/.test(l.id))l.filter=noSteps(l.filter)}
    if(['roads_minor_casing','roads_minor_service_casing','roads_bridges_minor_casing','roads_bridges_other_casing','roads_tunnels_minor_casing','roads_tunnels_other_casing'].includes(l.id))l.minzoom=13}
@@ -728,18 +733,16 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    {id:'inter-marsh',type:'fill',source:'habmarsh',paint:{'fill-color':C.marsh}},
    {id:'z-fill',type:'fill',source:'zones',filter:['match',['get','v'],['no','unk','off','lead'],false,true],paint:{'fill-color':col,'fill-opacity':['case',['==',['get','s'],1],.9,.78]}},
    /* dogs allowed: a sand-yellow base with a trail of teal paw prints, so it still reads as a beach */
-   {id:'z-offbase',type:'fill',source:'zones',filter:['==',['get','v'],'off'],paint:{'fill-color':C.offbase}},
    {id:'z-offhatch',type:'fill',source:'zones',filter:['==',['get','v'],'off'],paint:{'fill-pattern':'paws'}},
    /* on lead: the same sand base with amber bones */
-   {id:'z-leadbase',type:'fill',source:'zones',filter:['==',['get','v'],'lead'],paint:{'fill-color':C.offbase}},
    {id:'z-leadhatch',type:'fill',source:'zones',filter:['==',['get','v'],'lead'],paint:{'fill-pattern':'bones'}},
    {id:'z-nofill',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-color':C.no,'fill-opacity':.18}},
    {id:'z-hatch',type:'fill',source:'zones',filter:['==',['get','v'],'no'],paint:{'fill-pattern':'stripes'}},
    /* not confirmed (Rowan's pick, 10 Dec): violet stripes at right angles to the no-dogs stripes, over a light violet wash, with a thin violet edge */
    {id:'z-unkwash',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-color':C.unk,'fill-opacity':.18}},
    {id:'z-unkfill',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-pattern':'unkstripes','fill-opacity':['case',['==',['get','x'],1],.55,1]}},
-   {id:'z-unkline',type:'line',source:'zones',filter:['all',['==',['get','v'],'unk'],['==',['get','x'],0]],layout:{'line-join':'round'},paint:{'line-color':C.unk,'line-width':1.6,'line-offset':.8}},
-   {id:'z-line',type:'line',source:'zones',filter:['all',['!=',['get','v'],'unk'],['==',['get','x'],0]],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
+   {id:'z-unkline',type:'line',source:'zones',filter:['all',['==',['get','v'],'unk'],['==',['get','ol'],1]],layout:{'line-join':'round'},paint:{'line-color':C.unk,'line-width':1.6,'line-offset':.8}},
+   {id:'z-line',type:'line',source:'zones',filter:['all',['!=',['get','v'],'unk'],['==',['get','ol'],1]],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
    /* the sea at the picked time (tide-water.json), over the beaches so you can see how much sand is left */
    {id:'tide-fill',type:'fill',source:'tidewater',paint:{'fill-color':C.sea,'fill-opacity':.8}},
    {id:'tide-edge',type:'line',source:'tideedge',minzoom:10,layout:{'line-join':'round'},paint:{'line-color':C.depth,'line-opacity':dark?.5:.55,'line-width':['interpolate',['linear'],['zoom'],10,.7,15,1.3]}},
@@ -857,8 +860,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
   map.addImage('unkstripes',pattern(20,(x,y)=>((x+y)%20)<8.5?C.unk:null),{pixelRatio:2});
   /* paw prints: scattered, mixed sizes, any direction, but never closer than a set gap, so the coverage stays even.
      One big tile that wraps round, with a fixed seed so it never changes between visits */
-  {const T=360,GAP=74,rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(11),P=[];
-   for(let n=0;n<4000&&P.length<40;n++){const x=rnd()*T,y=rnd()*T;if(P.every(p=>{let dx=Math.abs(p[0]-x),dy=Math.abs(p[1]-y);dx=Math.min(dx,T-dx);dy=Math.min(dy,T-dy);return dx*dx+dy*dy>=GAP*GAP}))P.push([x,y,rnd()*6.2832,(30+rnd()*22)/20])}
+  {const T=360,GAP=30,rnd=(s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(11),P=[];
+   for(let n=0;n<12000&&P.length<180;n++){const x=rnd()*T,y=rnd()*T;if(P.every(p=>{let dx=Math.abs(p[0]-x),dy=Math.abs(p[1]-y);dx=Math.min(dx,T-dx);dy=Math.min(dy,T-dy);return dx*dx+dy*dy>=GAP*GAP}))P.push([x,y,rnd()*6.2832,(10+rnd()*8)/20])}
    /* a paw 20 units wide: a pad (three blobs) and four toes */
    const E=[[0,4.4,6.2,5,0],[-3.4,6.2,3.6,3.2,0],[3.4,6.2,3.6,3.2,0],[-8.2,-.8,2.6,3.7,-.45],[-3.2,-6.4,2.7,4,-.12],[3.2,-6.4,2.7,4,.12],[8.2,-.8,2.6,3.7,.45]];
    map.addImage('paws',pattern(T,(x,y)=>{for(const [ox,oy,a,k] of P){let dx=x+.5-ox,dy=y+.5-oy;dx-=Math.round(dx/T)*T;dy-=Math.round(dy/T)*T;if(Math.abs(dx)>14*k||Math.abs(dy)>14*k)continue;
@@ -888,12 +891,12 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  /* small repeating images for the "no dogs" stripes and the mud dots */
  function pattern(n,f){const a=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=f(x,y);if(c)a.set([1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).concat(255),(y*n+x)*4)}return {width:n,height:n,data:a}}
  ready.then(D=>{
-  for(const id of ids){const g=D.zones[id];if(!g)continue;Z[id].km=g.km;G[id]=g.geom;if(D.ext&&D.ext[id])EX[id]=D.ext[id];if(D.whole&&D.whole[id])WH[id]=D.whole[id];if(D.labels&&D.labels[id])LB[id]=D.labels[id];
+  for(const id of ids){const g=D.zones[id];if(!g)continue;Z[id].km=g.km;G[id]=g.geom;if(D.ext&&D.ext[id])EX[id]=D.ext[id];if(D.whole&&D.whole[id])WH[id]=D.whole[id];if(D.labels&&D.labels[id])LB[id]=D.labels[id];if(D.muddy&&D.muddy[id])Z[id].mud=D.muddy[id];
    const cs=ring(g.geom);BB[id]=[[Math.min(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1]))],[Math.max(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[1]))]];
    document.querySelector(`[data-k="${id}"]`).textContent=`${Z[id].span} · ≈${g.km} km`}
   /* soft limits: pan a little beyond the covered coast, no further */
   const all=union(ids);BOUND=[[all[0][0]-.3,all[0][1]-.09],[all[1][0]+.3,all[1][1]+.09]];map.setMaxBounds(BOUND);
-  const zl=['z-fill','z-offbase','z-leadbase','z-nofill','z-unkfill'];
+  const zl=['z-fill','z-offhatch','z-leadhatch','z-nofill','z-unkfill'];
   const pl=['prom-fill','prom-line','prom-unk'].filter(l=>map.getLayer(l)),hl=map.getLayer('hazards')?['hazards']:[];
   const dl=[0,1,2].map(i=>'depth'+i).filter(l=>map.getLayer(l));
   map.on('click',e=>{if(Date.now()-NOCLICK<800)return;const bx=[[e.point.x-8,e.point.y-8],[e.point.x+8,e.point.y+8]],pr=pl.length&&map.queryRenderedFeatures(bx,{layers:pl})[0];
