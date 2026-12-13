@@ -51,21 +51,49 @@ if 'main' in Z:
         tide['cover']['main'][i] = round(Z['main'].intersection(w).area / Z['main'].area, 2)
     json.dump(tide, open(tp, 'w'), separators=(',', ':'))
 inter = hi.difference(lo).difference(unary_union([g.buffer(0) for g in Z.values()]).buffer(2)).buffer(0)
-# Split the ground the tide uncovers into bands, one per stretch, by latitude: the shore here runs about north to south, so a
-# line of latitude is about at right angles to it, like the cuts that divide the stretches. A band runs from the middle of the
-# gap to the stretch before to the middle of the gap to the next one (never more than 400 m past the stretch's own ends).
+# Split the ground the tide uncovers between the stretches with cuts square to the shore. Going north to south, where one
+# stretch meets the next, take the point where they meet and the direction the shore runs there (from the outlines of the two
+# stretches near that point); the cut is the line through that point at right angles to it. The first and last stretch are cut
+# 400 m beyond their own ends. A stretch owns the ground between its two cuts.
+from shapely.ops import nearest_points
 order = sorted(Z, key=lambda k: -(Z[k].bounds[1] + Z[k].bounds[3]))
+def coords_of(g):
+    return [c for p in getattr(g, 'geoms', [g]) for c in (p.exterior.coords if p.geom_type == 'Polygon' else [])]
+HW = []   # points along the high tide line close to the stretches, to read the direction the shore runs
+_zone_area = unary_union(list(Z.values())).buffer(250)
+for _g in getattr(hi.boundary, 'geoms', [hi.boundary]):
+    for _i in range(int(_g.length // 20) + 1):
+        _p = _g.interpolate(_i * 20)
+        if _zone_area.contains(_p): HW.append((_p.x, _p.y))
+HW = np.array(HW)
+def shore_dir(geoms, m, r=450):
+    near = HW[np.hypot(HW[:, 0] - m[0], HW[:, 1] - m[1]) < r]
+    if len(near) < 6: near = HW[np.hypot(HW[:, 0] - m[0], HW[:, 1] - m[1]) < 3 * r]
+    u, sv, vt = np.linalg.svd(near - near.mean(0), full_matrices=False)
+    t = vt[0]
+    return t if t[1] <= 0 else -t   # pointing south
+def side(m, t, sign):
+    """half plane on the south (sign +1) or north (-1) side of the cut through m, square to t"""
+    n = np.array([-t[1], t[0]]); R = 1e5; t = t * sign
+    return Polygon([tuple(m - n * R), tuple(m + n * R), tuple(m + n * R + t * R), tuple(m - n * R + t * R)])
+cuts = []   # (point, direction) between order[i] and order[i+1]
+for i in range(len(order) - 1):
+    A, B = Z[order[i]], Z[order[i + 1]]
+    pa, pb = nearest_points(A, B); m = np.array([(pa.x + pb.x) / 2, (pa.y + pb.y) / 2])
+    cuts.append((m, shore_dir([A, B], m)))
+def end_cut(k, north):
+    g = Z[k]; c = np.array(coords_of(g)); m = c[c[:, 1].argmax() if north else c[:, 1].argmin()]
+    t = shore_dir([g], m); return (m - t * 400 if north else m + t * 400), t
+top_cut, bot_cut = end_cut(order[0], True), end_cut(order[-1], False)
 bands = {}
 for i, k in enumerate(order):
-    top = Z[k].bounds[3] + 400 if i == 0 else min(Z[k].bounds[3] + 400, (Z[order[i - 1]].bounds[1] + Z[k].bounds[3]) / 2)
-    bot = Z[k].bounds[1] - 400 if i == len(order) - 1 else max(Z[k].bounds[1] - 400, (Z[k].bounds[1] + Z[order[i + 1]].bounds[3]) / 2)
-    bands[k] = (bot, top)
+    up = top_cut if i == 0 else cuts[i - 1]; down = bot_cut if i == len(order) - 1 else cuts[i]
+    bands[k] = side(up[0], up[1], 1).intersection(side(down[0], down[1], -1))
 LOW0 = next((unary_union([transform(to_m, l) for l in getattr(shape(d['geom']), 'geoms', [shape(d['geom'])])]) for d in res.get('depth', []) if d['m'] == 0), None)
 ext = {}
-for k, (bot, top) in bands.items():
-    if k == 'marine': continue  # the lake has its own water
-    minx, miny, maxx, maxy = inter.bounds
-    area = inter.intersection(box(minx - 10, bot, maxx + 10, top))
+for k, reg in bands.items():
+    if k == 'marine' or reg is None: continue  # the lake has its own water
+    area = inter.intersection(reg)
     # the map's 'Lowest tide' line is EMODnet's 0 m depth line, which sits nearer the shore than the sea edge in the tide
     # data. Stop at it: cut along it and keep the pieces on the shore side (near the stretch itself).
     if LOW0 is not None and not area.is_empty:
