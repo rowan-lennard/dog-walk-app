@@ -77,23 +77,26 @@ for k, (bot, top) in bands.items():
     ext[k] = json.loads(json.dumps(mapping(transform(to_ll, g))), parse_float=lambda s: round(float(s), 5))
     print(k, round(g.area / 1e4, 1), 'ha')
 res['ext'] = ext
-# Label spots: along each stretch, every ~250 m north to south, the middle of the widest bit of the stretch
-# at that latitude. The page repeats the name at these, so one is always near the middle of what is on screen.
-from shapely.geometry import LineString
+# One label per stretch, in the middle of the stretch (by latitude) and, across the width of the whole shape (beach plus
+# the ground down to low water), a third of the way out from the shore (the east end): near the shore, where people look.
+whole = {}
+for k in Z:
+    g = Z[k] if k not in ext else unary_union([Z[k], transform(to_m, shape(ext[k]))]).buffer(4).buffer(-4)
+    whole[k] = g
+res['whole'] = {k: json.loads(json.dumps(mapping(transform(to_ll, g.simplify(4)))), parse_float=lambda s: round(float(s), 5)) for k, g in whole.items() if k in ext}
 labels = {}
-for k, g in Z.items():
-    minx, miny, maxx, maxy = g.bounds; pts = []
-    y = miny + 100
-    while y < maxy - 50 or not pts:
-        seg = g.intersection(LineString([(minx - 10, y), (maxx + 10, y)]))
+for k, g in whole.items():
+    minx, miny, maxx, maxy = Z[k].bounds
+    best = None
+    for dy in (0, 60, -60, 120, -120, 200, -200, 300, -300):
+        y = (miny + maxy) / 2 + dy
+        seg = g.intersection(LineString([(g.bounds[0] - 10, y), (g.bounds[2] + 10, y)]))
         parts = [q for q in getattr(seg, 'geoms', [seg]) if q.geom_type == 'LineString' and q.length > 8]
         if parts:
-            q = max(parts, key=lambda a: a.length); c = q.interpolate(.5, normalized=True)
-            if g.contains(c) or g.distance(c) < 1: pts.append(c)
-        y += 250
-        if y > maxy + 250: break
-    if not pts: pts = [g.representative_point()]
-    labels[k] = [[round(v, 5) for v in to_ll(p.x, p.y)] for p in pts]
+            q = max(parts, key=lambda a: a.length); c = q.interpolate(.7, normalized=True)  # x grows eastwards, so .7 is nearer the shore
+            if g.contains(c): best = c; break
+    if best is None: best = g.representative_point()
+    labels[k] = [[round(v, 5) for v in to_ll(best.x, best.y)]]
 res['labels'] = labels
 print({k: len(v) for k, v in labels.items()})
 json.dump(res, open(zp, 'w'), separators=(',', ':'))
