@@ -6,7 +6,7 @@ stretch or region we apply them from the start and don't repeat the same correct
 ## What a zone is
 - One zone per stretch of beach, with one rule (off lead, on lead, no dogs, or not confirmed). The rule comes from `data/rules.json`
   and always links to its council source with a "checked" date. Never show an unconfirmed rule as fact.
-- A zone is **one merged shape**: the mapped beach plus the ground the tide uncovers below it (see "How far down" below).
+- A zone is **one merged shape**: the mapped beach plus the ground the tide uncovers below it (see "Where zones go" below).
   Don't draw the upper and lower parts as separate pieces. The high tide line is drawn above the zone, so people can still
   see which part of the beach is always out of the water.
 
