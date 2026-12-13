@@ -75,3 +75,5 @@ stretch or region we apply them from the start and don't repeat the same correct
 ## Open points
 - Both Weston orders ended 12 Oct 2026 and the plans we trace are from 2023 and 2014: re-check against renewed orders.
 - Natural England calls most of the bay mudflat, so nearly every stretch carries the mud line. Hazard symbols exist only at Weston, Berrow and Burnham; add more if the councils name other flats.
+
+- Zones never run over roads (6 m either side of primary/secondary/tertiary/residential/unclassified is cut out, far-side lawn strips dropped), and the seam at the Grand Pier keeps the pier's own line out to low water (build_reach.py).

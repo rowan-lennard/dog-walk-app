@@ -50,6 +50,23 @@ if 'main' in Z:
         w = fix(transform(to_m, shape(lv)))
         tide['cover']['main'][i] = round(Z['main'].intersection(w).area / Z['main'].area, 2)
     json.dump(tide, open(tp, 'w'), separators=(',', ':'))
+# Zones never run over a road: take the carriageway (centre line, 6 m each side) out of every stretch. Service ways are left
+# alone (Burnham's jetty is one, and it is the break between two stretches).
+_roads = []
+for _e in json.load(open('data/osm.json'))['elements']:
+    _t = _e.get('tags', {})
+    if _e['type'] == 'way' and _t.get('highway') in ('primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk', 'living_street') and _e.get('geometry') and len(_e['geometry']) > 1:
+        _roads.append(LineString([to_m(q['lon'], q['lat']) for q in _e['geometry']]))
+ROADS = unary_union(_roads).buffer(6)
+for _k in list(Z):
+    _g = Z[_k].difference(ROADS)
+    if _g.area < Z[_k].area:
+        _parts = [p for p in getattr(_g, 'geoms', [_g]) if p.geom_type == 'Polygon' and p.area > 300]
+        # strips of lawn left on the far side of a road are not beach: keep only the main pieces
+        _parts = [p for p in _parts if p.area > .3 * max(q.area for q in _parts)]
+        Z[_k] = unary_union(_parts).buffer(0)
+        res['zones'][_k]['geom'] = json.loads(json.dumps(mapping(transform(to_ll, Z[_k].simplify(1.5)))), parse_float=lambda s: round(float(s), 5))
+        print('road strip taken out of', _k)
 inter = hi.difference(lo).difference(unary_union([g.buffer(0) for g in Z.values()]).buffer(2)).buffer(0)
 # Natural England's mud, only used to flag muddy stretches (zones cover all ground down to low water, mud or sand: the zone
 # is the legal answer; mud is a safety warning drawn as ground colour, a hazard symbol and a card line).
@@ -85,6 +102,21 @@ for i in range(len(order) - 1):
     A, B = Z[order[i]], Z[order[i + 1]]
     pa, pb = nearest_points(A, B); m = np.array([(pa.x + pb.x) / 2, (pa.y + pb.y) / 2])
     cuts.append((m, shore_dir([A, B], m)))
+# Where two stretches meet at a pier, the cut keeps the pier's own line, carried straight out to low water.
+_osm = json.load(open('data/osm.json')); _el = {(e['type'], e['id']): e for e in _osm['elements']}
+def pier_axis(wid):
+    e = _el.get(('way', wid))
+    if not e or not e.get('geometry'): return None
+    gp = Polygon([to_m(q['lon'], q['lat']) for q in e['geometry']]).buffer(0)
+    r = list(gp.minimum_rotated_rectangle.exterior.coords); e1, e2 = (r[0], r[1]), (r[1], r[2])
+    ax = max((e1, e2), key=lambda q: (q[1][0] - q[0][0]) ** 2 + (q[1][1] - q[0][1]) ** 2)
+    u = np.array([ax[1][0] - ax[0][0], ax[1][1] - ax[0][1]]); u /= np.hypot(*u)
+    c = gp.minimum_rotated_rectangle.centroid; t = np.array([-u[1], u[0]])
+    return np.array([c.x, c.y]), (t if t[1] <= 0 else -t)
+_gp = pier_axis(30751432)
+if _gp is not None:
+    for i, (m, t) in enumerate(cuts):
+        if np.hypot(*(m - _gp[0])) < 300: cuts[i] = _gp; print('cut', i, 'follows the Grand Pier')
 def end_cut(k, north):
     g = Z[k]; c = np.array(coords_of(g)); m = c[c[:, 1].argmax() if north else c[:, 1].argmin()]
     t = shore_dir([g], m); return (m - t * 400 if north else m + t * 400), t
