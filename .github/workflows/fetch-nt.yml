@@ -1,7 +1,7 @@
 name: Fetch National Trust land
 on:
   push:
-    paths: ['tools/fetch_nt.py', 'tools/fetch_access_names.py', '.github/workflows/fetch-nt.yml']
+    paths: ['tools/fetch_nt.py', '.github/workflows/fetch-nt.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,18 +12,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch from the National Trust
         run: |
-          python3 tools/fetch_nt.py | tee /tmp/nt.log
+          python3 tools/fetch_nt.py
           ls -la data/nt.json
-      - name: Name the areas from OpenStreetMap
-        run: |
-          pip install -q shapely
-          python3 tools/fetch_access_names.py || echo "names step failed, carrying on without names"
-          ls -la data/access-names.json || true
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add data/nt.json
-          git add data/access-names.json 2>/dev/null || true
           git commit -m "Update National Trust land (National Trust open data)" || echo "No changes"
           git push
