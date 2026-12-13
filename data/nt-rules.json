@@ -1,0 +1,103 @@
+{
+ "_note": "Dog rules for National Trust places, from each place's own NT page. Keys match the Name in data/nt.json. A place not listed here shows as not confirmed. Edit the text freely; keep the source and checked date.",
+ "Brean Down": {
+  "head": "Short lead advised all year, required 1 Mar to 31 Jul",
+  "v": "lead",
+  "body": [
+   "The National Trust says the law requires dogs on a short lead from 1 March to 31 July, to protect ground-nesting birds, and advises a short lead at all times on the headland, for safety. Always use a short lead around sheep. If cattle approach you, it's best to let your dog off the lead and call them back when it's safe.",
+   "Well-behaved dogs are welcome on the sandy beach off the lead all year round.",
+   "Dogs can go into some areas but not everywhere, so keep an eye on local signs. Keep your dog in view because of the mud and tides, and clear up after them: use the bins provided or take the bags home."
+  ],
+  "src": [
+   [
+    "National Trust: visiting Brean Down with your dog",
+    "https://www.nationaltrust.org.uk/visit/somerset/brean-down/visiting-brean-down-with-your-dog"
+   ]
+  ],
+  "checked": "13 Dec 2026"
+ },
+ "Middle Hope": {
+  "head": "On a lead at all times",
+  "v": "lead",
+  "title": "Sand Point and Middle Hope",
+  "body": [
+   "Dogs are welcome all year round, but the National Trust says that, because of grazing livestock, ground-nesting birds and steep slopes, it's important they are kept on leads at all times. Always use a short lead around sheep. If cattle approach you, it's best to let your dog off the lead and call them back when it's safe.",
+   "Keep your dog on a footpath if the vegetation is too dense for you to see it. Clear up after your dog, and take the bags home if there's no bin nearby. Watch for local signs and diverted paths."
+  ],
+  "src": [
+   [
+    "National Trust: visiting Sand Point with your dog",
+    "https://www.nationaltrust.org.uk/visit/somerset/sand-point/visiting-sand-point-with-your-dog"
+   ]
+  ],
+  "checked": "13 Dec 2026"
+ },
+ "_default": {
+  "src": [
+   [
+    "National Trust: visiting National Trust places with your dog",
+    "https://www.nationaltrust.org.uk/visit/dog-friendly/visiting-national-trust-places-with-your-dog"
+   ]
+  ]
+ },
+ "Glastonbury Tor": {
+  "head": "On a lead at all times",
+  "v": "lead",
+  "body": [
+   "Dogs are welcome all year round, but the National Trust says that, because of grazing livestock, it's important they are kept on leads at all times. Always use a short lead around sheep. If cattle approach you, it's best to let your dog off the lead and call them back when it's safe.",
+   "Clear up after your dog, and take the bags home if there's no bin nearby. Watch for local signs."
+  ],
+  "src": [
+   [
+    "National Trust: visiting Glastonbury Tor with your dog",
+    "https://www.nationaltrust.org.uk/visit/somerset/glastonbury-tor/visiting-glastonbury-tor-with-your-dog"
+   ]
+  ],
+  "checked": "13 Dec 2026"
+ },
+ "Cheddar Cliffs": {
+  "head": "On a lead (steep cliffs)",
+  "v": "lead",
+  "title": "Cheddar Cliffs (Cheddar Gorge)",
+  "body": [
+   "The National Trust says dogs are welcome in the Cheddar Gorge landscape all year round but must be kept on a lead because of the steep cliffs. Always use a short lead around sheep. If cattle approach you, it's best to let your dog off the lead and call them back when it's safe.",
+   "Clear up after your dog, and take the bags home if there's no bin nearby. Watch for local signs."
+  ],
+  "src": [
+   [
+    "National Trust: visiting Cheddar Gorge with your dog",
+    "https://www.nationaltrust.org.uk/visit/somerset/cheddar-gorge/visiting-cheddar-gorge-with-your-dog"
+   ]
+  ],
+  "checked": "13 Dec 2026"
+ },
+ "Crook Peak": {
+  "head": "Leads around wildlife",
+  "v": "lead",
+  "title": "Crook Peak (Mendip Hills)",
+  "body": [
+   "The National Trust's Mendip Hills page says dogs are welcome and to keep them on leads around wildlife. It gives no more detail, so look out for signs and keep a lead handy around livestock."
+  ],
+  "src": [
+   [
+    "National Trust: Mendip Hills",
+    "https://www.nationaltrust.org.uk/visit/somerset/mendip-hills"
+   ]
+  ],
+  "checked": "13 Dec 2026"
+ },
+ "Leigh Woods": {
+  "head": "On a lead",
+  "v": "lead",
+  "body": [
+   "The National Trust says dogs are welcome on leads at Leigh Woods. Please clean up after your dog; there is a dog bin at the North Road entrance."
+  ],
+  "src": [
+   [
+    "National Trust: Leigh Woods",
+    "https://www.nationaltrust.org.uk/leigh-woods"
+   ]
+  ],
+  "checked": "13 Dec 2026"
+ }
+}

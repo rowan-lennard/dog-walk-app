@@ -402,6 +402,17 @@ const showHW=()=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;
  <p class="src">Source: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> and <a href="https://wiki.openstreetmap.org/wiki/Coastline">how OSM maps the coastline</a> · checked 10 Dec 2026</p>`;
  $('close').addEventListener('click',()=>select(null));if(snap<=1)setSnap(2);body.scrollTop=0};
 /* open access land: what it is and the dog rules that come with it (GOV.UK) */
+/* National Trust places: dog rules come from the place's own NT page (data/nt-rules.json); a place that isn't listed there shows as not confirmed */
+const showNT=(name,k)=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;const R=window.NT_RULES||{},r=R[name],d=R._default||{src:[]};
+ const src=(r||d).src.map(x=>`<a href="${x[1]}">${x[0]}</a>`).join(' and ');
+ one.innerHTML=`<div class="one-top"><div><h2>${(r&&r.title)||name}</h2><p class="small" style="margin:4px 0 10px">National Trust${k==='limited'?' · limited access':''}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
+ ${r?`<span class="badge" data-v="${r.v}">${r.head}</span>${r.body.map(t=>`<p>${t}</p>`).join('')}
+ <p class="small">The shaded area is the National Trust's open data, drawn at about 1:50,000 scale, so the edges are a guide only. Always follow the signs on site.</p>
+ <p class="src">Source: ${src} · checked ${r.checked}</p>`
+ :`<span class="badge" data-v="unk">Not confirmed</span><p>We haven't checked the dog rules here yet. National Trust places often ask for dogs on leads around livestock and in the bird nesting season, so check the signs and the place's page.</p>
+ <p class="small">The shaded area is the National Trust's open data, drawn at about 1:50,000 scale, so the edges are a guide only.</p>
+ <p class="src">Source: ${src}</p>`}`;
+ $('close').addEventListener('click',()=>select(null));if(snap<=1)setSnap(2);body.scrollTop=0};
 const showAccess=()=>{sel=null;paint();one.hidden=false;$('msg').hidden=true;
  one.innerHTML=`<div class="one-top"><div><h2>Open access land</h2><p class="small" style="margin:4px 0 10px">Public access on foot</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  <span class="badge" data-v="lead">On lead 1 Mar to 31 Jul</span>
@@ -667,7 +678,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  /* Full Somerset map lives on Cloudflare R2 (public, CORS set to this site). If it can't be reached with range requests, fall back to the smaller file in this repo. */
  const R2='https://pub-09fce51cc8e04ccf990d965c6cddd9f9.r2.dev/somerset.pmtiles';
  const pmURL=fetch(R2,{headers:{Range:'bytes=0-15'}}).then(r=>r.status===206?R2:null).catch(()=>null).then(u=>'pmtiles://'+(u||base+'data/somerset.pmtiles'));
- const ready=Promise.all([fetch('data/zones.json',{cache:'no-cache'}).then(r=>r.json()),pmURL,fetch('data/walk.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/coast.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/access.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/habitats.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/routes.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/access-names.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,pmU,W,CP,AC,HB,RT,AN])=>{
+ const ready=Promise.all([fetch('data/zones.json',{cache:'no-cache'}).then(r=>r.json()),pmURL,fetch('data/walk.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/coast.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/access.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/habitats.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/routes.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/access-names.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/nt.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('data/nt-rules.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([D,pmU,W,CP,AC,HB,RT,AN,NT,NTR])=>{
   const L=basemaps.layers('pm',flavor,{lang:'en'}),at=id=>L.findIndex(l=>l.id===id);
   /* one rule for every minor way (streets, paths, tracks, steps): they all appear at zoom 13 and grow on the same curve, so neighbouring paths never differ */
   const way=['interpolate',['exponential',1.6],['zoom'],13,.6,15,2,18,9],noSteps=f=>['all',f,['!=','kind_detail','steps']];
@@ -778,8 +789,9 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    mid.push({id:'hazards',type:'symbol',source:'hazards',minzoom:10.5,layout:{'icon-image':'i-hazard','icon-size':['interpolate',['linear'],['zoom'],11,.8,15,1.1],'icon-allow-overlap':true}})}
   /* walkers' layers (data/walk.json, built from OpenStreetMap by tools/build_walk.py): dunes, public rights of way, the coast path, stiles.
      Ids start with "walk-", and WALK_GROUPS lists them by group so the layers button can switch each group on and off. */
-  const WK=dark?{path:'#cfc6b4',coast:'#f6e3c4',glow:'#f27ab0',margin:'#4f8a5c',case:'#181d1b',dune:'#3d3b27',res:'#7fb08a',stile:'#f0c27f'}:{path:'#8a785d',coast:'#3a2b1d',glow:'#f0679f',margin:'#6b9a62',case:'#fdfaf2',dune:'#ece4b8',res:'#4f8a5c',stile:'#7a4a1c'};
-  window.WALK_GROUPS={dunes:['walk-dune','walk-dune-lbl','walk-reserve','walk-reserve-lbl'],access:['walk-access','walk-access-line','walk-margin','walk-margin-line','walk-access-lbl'],paths:['walk-coast-glow','walk-coast','walk-coast-lbl','walk-route-glow','walk-route','walk-route-lbl'],stiles:['walk-stile','walk-stile-lbl']};
+  const WK=dark?{nt:'#d2bd72',path:'#cfc6b4',coast:'#f6e3c4',glow:'#f27ab0',margin:'#4f8a5c',case:'#181d1b',dune:'#3d3b27',res:'#7fb08a',stile:'#f0c27f'}:{nt:'#7d6b2f',path:'#8a785d',coast:'#3a2b1d',glow:'#f0679f',margin:'#6b9a62',case:'#fdfaf2',dune:'#ece4b8',res:'#4f8a5c',stile:'#7a4a1c'};
+  window.WALK_GROUPS={dunes:['walk-dune','walk-dune-lbl','walk-reserve','walk-reserve-lbl'],access:['walk-access','walk-access-line','walk-margin','walk-margin-line','walk-access-lbl'],paths:['walk-coast-glow','walk-coast','walk-coast-lbl','walk-route-glow','walk-route','walk-route-lbl'],stiles:['walk-stile','walk-stile-lbl'],nt:['walk-nt','walk-nt-line','walk-nt-lbl']};
+  window.NT_RULES=NTR||{};
   /* official England Coast Path and coastal margin (Natural England, OGL; data/coast.json from tools/fetch_coast.py). When present they replace OSM's patchy coast path. */
   const ecp=CP&&CP.features.some(f=>f.properties.k==='ecp');
   if(CP){src.coastp={type:'geojson',data:CP,attribution:'Coast path and access land © <a href="https://www.data.gov.uk/dataset/national-trails-england3">Natural England</a> (OGL)'}}
@@ -794,8 +806,12 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
     routeLbl={id:'walk-route-lbl',type:'symbol',source:'routes',minzoom:11,layout:{'symbol-placement':'line','symbol-spacing':500,'text-field':['get','n'],'text-font':['Noto Sans Italic'],'text-size':10.5,'text-max-angle':40,'text-padding':8},paint:{'text-color':WK.coast,'text-halo-color':C.band,'text-halo-width':1.6}}}
    coastTop.push({id:'walk-coast',type:'line',source:CS,minzoom:9.5,filter:k(CK),layout:round,paint:{'line-color':WK.coast,'line-width':['interpolate',['linear'],['zoom'],10,.6,13,1,17,2]}});
    if(AN)src.accessnames={type:'geojson',data:AN};
+   if(NT)src.nt={type:'geojson',data:NT,attribution:'National Trust land © <a href="https://www.data.gov.uk/dataset/national-trust-open-data-land-always-open">National Trust</a> open data'};
    if(AC)src.accessland={type:'geojson',data:AC,attribution:'Open access land © <a href="https://www.data.gov.uk/dataset/05fa192a-06ba-4b2b-b98c-5b6bec5ff638/crow-act-2000-access-layer2">Natural England</a> (OGL)'};
    mid.unshift(
+    ...(NT?[{id:'walk-nt',type:'fill',source:'nt',minzoom:10,paint:{'fill-color':WK.nt,'fill-opacity':['match',['get','k'],'open',.16,.08]}},
+     {id:'walk-nt-line',type:'line',source:'nt',minzoom:10,layout:round,paint:{'line-color':WK.nt,'line-width':['interpolate',['linear'],['zoom'],10,.8,15,1.6],'line-opacity':.85}},
+     {id:'walk-nt-lbl',type:'symbol',source:'nt',minzoom:11.5,layout:{'text-field':['get','n'],'text-font':['Noto Sans Italic'],'text-size':['interpolate',['linear'],['zoom'],11.5,10,16,13],'text-max-width':7,'text-padding':3},paint:{'text-color':WK.nt,'text-halo-color':C.band,'text-halo-width':1.5}}]:[]),
     ...(AC?[{id:'walk-access',type:'fill',source:'accessland',minzoom:10,paint:{'fill-color':WK.margin,'fill-opacity':.14}},
      {id:'walk-access-line',type:'line',source:'accessland',minzoom:10,layout:round,paint:{'line-color':WK.margin,'line-width':1,'line-dasharray':[2,2],'line-opacity':.7}}]:[]),
     ...(CP?[{id:'walk-margin',type:'fill',source:'coastp',minzoom:11,filter:k('margin'),paint:{'fill-color':WK.margin,'fill-opacity':.14}},
@@ -904,6 +920,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    if(pr)return showProm(pr.properties.id);const fs=map.queryRenderedFeatures(bx,{layers:zl}),f=fs.find(q=>q.properties.x===0)||fs[0];if(f)return select(f.properties.id,true,f.properties.x>=1);
    const dp=dl.length&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:dl})[0];if(dp)return showDepth(dp.properties.m);
    const hw=map.getLayer('hw')&&map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['hw']})[0];if(hw)return showHW();
+   const nt=map.getLayer('walk-nt')&&map.queryRenderedFeatures(e.point,{layers:['walk-nt']})[0];if(nt)return showNT(nt.properties.n,nt.properties.k);
    const ac=['walk-access','walk-margin'].filter(i=>map.getLayer(i));if(ac.length&&map.queryRenderedFeatures(e.point,{layers:ac})[0])return showAccess();select(null)});
   map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:[...zl,...pl,...hl,...dl]}).length?'pointer':''});
   const inView=()=>{const b=map.getBounds();let n=0;
@@ -950,11 +967,12 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    paths:'<rect width="56" height="56" fill="#e6eadb"/><path d="M6 48C18 38 22 28 34 24S46 14 52 8" stroke="#2f7a3a" stroke-width="3.2" stroke-dasharray="1 5.5" stroke-linecap="round" fill="none"/>',
    stiles:'<rect width="56" height="56" fill="#e6eadb"/><g fill="#8a6a3a" stroke="#8a6a3a" stroke-width="3"><rect x="12" y="20" width="4" height="24" stroke="none"/><rect x="40" y="20" width="4" height="24" stroke="none"/><path d="M16 27h24M16 36h24" fill="none"/></g>',
    dunes:'<rect width="56" height="56" fill="#f1eee6"/><path d="M0 42C10 24 20 24 28 36S46 28 56 38V56H0z" fill="#e2cf88"/><path d="M0 50C14 40 24 42 34 46S48 44 56 46V56H0z" fill="#bfc98a"/>',
+   nt:'<rect width="56" height="56" fill="#f1eee6"/><rect x="8" y="10" width="40" height="36" rx="5" fill="#e7dfb8" stroke="#7d6b2f" stroke-width="2.4"/><path d="M28 38V24M28 30c-6 0-9-3-9-8 6 0 9 3 9 8zM28 27c5 0 8-3 8-7-5 0-8 3-8 7z" fill="#7d6b2f" stroke="#7d6b2f" stroke-width="1.6" stroke-linejoin="round"/>',
    access:'<rect width="56" height="56" fill="#e6eadb"/><rect x="8" y="10" width="40" height="36" rx="5" fill="#cfe2b5"/><path d="M12 38 36 14M12 46 46 12M24 46 46 24M36 46 46 36" stroke="#6aa04b" stroke-width="2"/>'};
    const W=window.WALK_GROUPS||{};
    const DET=[['tide','Tide',['tide-fill','tide-edge','tide-lbl','low-top','inter-sand','inter-mud','inter-mud-dots','inter-marsh']],['depth','Sea depth',(D.depth||[]).flatMap((d,i)=>['depth'+i,'depth'+i+'-lbl'])],['hw','High tide line',['hw-case','hw','hw-lbl']],
     ['parking','Car parks',['parking']],['places','Bus stops',['places']],['hazards','Hazards',['hazards']],
-    ['paths','Coast path and routes',W.paths],['stiles','Stiles',W.stiles],['dunes','Dunes and reserves',W.dunes],['access','Access land',W.access]].filter(([,,ids])=>ids&&ids.some(id=>map.getLayer(id)));
+    ['paths','Coast path and routes',W.paths],['stiles','Stiles',W.stiles],['dunes','Dunes and reserves',W.dunes],['access','Access land',W.access],['nt','National Trust',W.nt]].filter(([,,ids])=>ids&&ids.some(id=>map.getLayer(id)));
    const GR=Object.fromEntries(DET.map(([k,,ids])=>[k,ids]));
    let off=[];try{off=JSON.parse(localStorage.getItem('layersOff')||'[]')}catch(e){}
    const svg=k=>`<svg viewBox="0 0 56 56" aria-hidden="true">${ART[k]}</svg>`;
