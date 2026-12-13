@@ -102,6 +102,10 @@ CHANNEL = _w1.difference(_w1.buffer(-200).buffer(200))
 CHANNEL = unary_union([p for p in getattr(CHANNEL, 'geoms', [CHANNEL]) if p.geom_type == 'Polygon' and p.area > 4000]).buffer(5)
 # only south of Uphill (the Axe mouth and the Parrett); further north the same test would catch the bays between the headlands
 CHANNEL = CHANNEL.intersection(box(0, 0, 1e7, to_m(-3.0, 51.3265)[1]))
+# the Parrett by Burnham is wider (up to ~700 m): a wider test there
+_wide = _w1.difference(_w1.buffer(-350).buffer(350))
+_wide = unary_union([p for p in getattr(_wide, 'geoms', [_wide]) if p.geom_type == 'Polygon' and p.area > 20000]).buffer(5).intersection(box(0, 0, 1e7, to_m(-3.0, 51.262)[1]))
+CHANNEL = unary_union([CHANNEL, _wide])
 for _k in list(Z):
     if _k == 'main' and TILEBEACH is not None:   # Weston main: only what the map draws as beach (the traced plan outline is rough)
         _c = Z[_k].intersection(TILEBEACH.buffer(10))
@@ -198,6 +202,11 @@ if 'sandbay' in Z and bands.get('sandbay') is not None:
         bands['sandbay'] = bands['sandbay'].intersection(_keep)
         res['zones']['sandbay']['geom'] = json.loads(json.dumps(mapping(transform(to_ll, Z['sandbay'].simplify(1.5)))), parse_float=lambda s: round(float(s), 5))
         print('Sand Bay cut south of the car park')
+HIB = hi.boundary.intersection(unary_union(list(Z.values())).buffer(1500))   # the shore near the stretches
+# the lake has its own rule; the sand and low ground round it (in front of Knightstone and Birnbeck) follow Weston north beach
+if bands.get('marine') is not None and bands.get('north') is not None:
+    bands['north'] = unary_union([bands['north'], bands['marine'].intersection(unary_union([Z['marine'], Z['north']]).buffer(700))])
+    _dn = cuts[order.index('north')]; bands['north'] = bands['north'].intersection(side(_dn[0], _dn[1], -1))   # never south of the pier line
 LOW0 = next((unary_union([transform(to_m, l) for l in getattr(shape(d['geom']), 'geoms', [shape(d['geom'])])]) for d in res.get('depth', []) if d['m'] == 0), None)
 ext = {}; extg = {}
 for k, reg in bands.items():
@@ -207,7 +216,10 @@ for k, reg in bands.items():
     # data. Stop at it: cut along it and keep the pieces on the shore side (near the stretch itself).
     if LOW0 is not None and not area.is_empty:
         cut = area.difference(LOW0.buffer(3))
-        area = unary_union([p for p in getattr(cut, 'geoms', [cut]) if p.distance(Z[k]) < 60])
+        # keep what joins the beach, and any piece of ground that runs up to the shore within the stretch's own band (a sandbank
+        # beside the beach that the zone's thin shore strip doesn't touch, like the bay by Birnbeck)
+        area = unary_union([p for p in getattr(cut, 'geoms', [cut]) if p.distance(Z[k]) < 60 or (k == 'north' and p.area > 50000 and p.distance(Z[k]) < 900 and p.distance(HIB) < 40)])
+    area = area.buffer(15).buffer(-15).intersection(reg)   # close the hairline gaps the 0 m line leaves, so the stretch is one shape
     keep = [p for p in getattr(area, 'geoms', [area]) if p.geom_type == 'Polygon' and p.area > 3000]
     if not keep: continue
     g = unary_union(keep).simplify(8); extg[k] = g

@@ -86,3 +86,6 @@ stretch or region we apply them from the start and don't repeat the same correct
 - **River channels that stay wet at low tide are never part of a zone** (the Parrett, the Axe mouth). They are found from the tide data (narrow arms of the water still there 1 m above chart datum, south of Uphill only, because further north the same test would catch the bays).
 - **Zones run up to the headland** at either end of a beach (Sand Bay: Sand Point; Brean: Brean Down). Check each new stretch's ends.
 - **Paths that cross a no-dogs area** (the Knightstone causeway to the Marine Lake island) are drawn as a promenade-style line with their own rule, marked not confirmed unless the council says on lead or off lead.
+- **Ground in front of a headland or lake follows the nearest beach rule.** The sand and low ground in front of Marine Lake and Birnbeck follow Weston north beach (only the lake itself is the lake's rule), so there are no unexplained gaps between stretches. The seam at a pier is one straight line from the pier out to low water.
+- **The Axe mouth is a river, not a beach.** Weston south beach stops at the yacht club; the river mouth and its flats are left out of any zone.
+- Open: the Parrett mouth at Burnham is wider than the channel test catches, so the violet "not confirmed" ground there still crosses the river.
