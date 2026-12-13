@@ -65,8 +65,14 @@ for _k in list(Z):
         # strips of lawn left on the far side of a road are not beach: keep only the main pieces
         _parts = [p for p in _parts if p.area > .3 * max(q.area for q in _parts)]
         Z[_k] = unary_union(_parts).buffer(0)
+    # slivers: drop parts thinner than 6 m, and little holes (under 400 m2) that cut-outs leave behind
+    _o = Z[_k].buffer(-3).buffer(3)
+    if not _o.is_empty and _o.area > .9 * Z[_k].area: Z[_k] = _o
+    _polys = [p for p in getattr(Z[_k], 'geoms', [Z[_k]]) if p.geom_type == 'Polygon']
+    Z[_k] = unary_union([Polygon(p.exterior, [r for r in p.interiors if Polygon(r).area > 400]) for p in _polys])
+    if True:
         res['zones'][_k]['geom'] = json.loads(json.dumps(mapping(transform(to_ll, Z[_k].simplify(1.5)))), parse_float=lambda s: round(float(s), 5))
-        print('road strip taken out of', _k)
+        pass
 inter = hi.difference(lo).difference(unary_union([g.buffer(0) for g in Z.values()]).buffer(2)).buffer(0)
 # Natural England's mud, only used to flag muddy stretches (zones cover all ground down to low water, mud or sand: the zone
 # is the legal answer; mud is a safety warning drawn as ground colour, a hazard symbol and a card line).
@@ -121,10 +127,26 @@ def end_cut(k, north):
     g = Z[k]; c = np.array(coords_of(g)); m = c[c[:, 1].argmax() if north else c[:, 1].argmin()]
     t = shore_dir([g], m); return (m - t * 400 if north else m + t * 400), t
 top_cut, bot_cut = end_cut(order[0], True), end_cut(order[-1], False)
+# Sand Bay: the beach ends at the headland (Sand Point) in the north: cut across at the northern end of the beach, along the spur.
+if order[0] == 'sandbay':
+    _c = np.array(coords_of(Z['sandbay'])); _m = _c[_c[:, 1].argmax()]
+    top_cut = (np.array([_m[0], _m[1] + 15]), np.array([0., -1.]))
 bands = {}
 for i, k in enumerate(order):
     up = top_cut if i == 0 else cuts[i - 1]; down = bot_cut if i == len(order) - 1 else cuts[i]
     bands[k] = side(up[0], up[1], 1).intersection(side(down[0], down[1], -1))
+# Sand Bay: the beach stops just south of the Beach Road car park, where the main sand ends (beyond it is rocky, not a beach).
+if 'sandbay' in Z and bands.get('sandbay') is not None:
+    _pk = _el.get(('way', 438032681))
+    if _pk and _pk.get('geometry'):
+        _py = [to_m(q['lon'], q['lat']) for q in _pk['geometry']]
+        _m = np.array(min(_py, key=lambda q: q[1])) - np.array([0, 25])
+        _t = shore_dir([Z['sandbay']], _m)
+        _keep = side(_m, _t, -1)   # the north side of the cut stays
+        Z['sandbay'] = Z['sandbay'].intersection(_keep).buffer(0)
+        bands['sandbay'] = bands['sandbay'].intersection(_keep)
+        res['zones']['sandbay']['geom'] = json.loads(json.dumps(mapping(transform(to_ll, Z['sandbay'].simplify(1.5)))), parse_float=lambda s: round(float(s), 5))
+        print('Sand Bay cut south of the car park')
 LOW0 = next((unary_union([transform(to_m, l) for l in getattr(shape(d['geom']), 'geoms', [shape(d['geom'])])]) for d in res.get('depth', []) if d['m'] == 0), None)
 ext = {}
 for k, reg in bands.items():
@@ -147,7 +169,7 @@ whole = {}
 for k in Z:
     g = Z[k] if k not in ext else unary_union([Z[k], transform(to_m, shape(ext[k]))]).buffer(4).buffer(-4)
     whole[k] = g
-res['whole'] = {k: json.loads(json.dumps(mapping(transform(to_ll, g.simplify(4)))), parse_float=lambda s: round(float(s), 5)) for k, g in whole.items() if k in ext}
+res['whole'] = {k: json.loads(json.dumps(mapping(transform(to_ll, g))), parse_float=lambda s: round(float(s), 5)) for k, g in whole.items() if k in ext}
 labels = {}
 for k, g in whole.items():
     minx, miny, maxx, maxy = Z[k].bounds

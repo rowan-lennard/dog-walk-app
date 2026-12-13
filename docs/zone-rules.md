@@ -77,3 +77,5 @@ stretch or region we apply them from the start and don't repeat the same correct
 - Natural England calls most of the bay mudflat, so nearly every stretch carries the mud line. Hazard symbols exist only at Weston, Berrow and Burnham; add more if the councils name other flats.
 
 - Zones never run over roads (6 m either side of primary/secondary/tertiary/residential/unclassified is cut out, far-side lawn strips dropped), and the seam at the Grand Pier keeps the pier's own line out to low water (build_reach.py).
+- Zones end where the real beach ends: Sand Bay is cut at the Sand Point headland in the north (along the spur) and just south of the Beach Road car park in the south (square to the shore), where it turns rocky. Check each new stretch for headlands and rocky ends.
+- No slivers: parts thinner than 6 m and holes under 400 m2 are dropped (build_reach.py). Outline and pattern come from the same shape (`whole`, not simplified), so paws never sit outside the line.
