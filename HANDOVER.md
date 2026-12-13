@@ -3,6 +3,8 @@
 Handover notes for continuing this project in a new Claude project. Written 10 Dec 2026.
 
 ## What it is
+(Zone look and behaviour rules: docs/zone-rules.md.)
+
 
 A map-first web app for dog owners and walkers. You pick a day and time, and it shows which stretches of beach are **off lead OK**, **on lead**, or **no dogs**, using real council rules that change by season and time of day. Every stretch links to its source.
 

@@ -1,0 +1,74 @@
+# Zone design rules
+
+How beach zones look and behave on the map. These are Rowan's decisions, written down so that when we add a new
+stretch or region we apply them from the start and don't repeat the same corrections. If a rule changes, change it here too.
+
+## What a zone is
+- One zone per stretch of beach, with one rule (off lead, on lead, no dogs, or not confirmed). The rule comes from `data/rules.json`
+  and always links to its council source with a "checked" date. Never show an unconfirmed rule as fact.
+- A zone is **one merged shape**: the mapped beach plus the ground the tide uncovers below it (see "How far down" below).
+  Don't draw the upper and lower parts as separate pieces. The high tide line is drawn above the zone, so people can still
+  see which part of the beach is always out of the water.
+
+## Where zones go (the ground rules)
+1. **No zones on mud.** Mud first, always. A zone stops where the mud begins (Natural England's Priority Habitats mud, in
+   `data/habitats.json`). We never encourage anyone to take a dog onto mud.
+2. **Sand goes down to the lowest tide line.** Over sand, the zone runs down to the "Lowest tide" line (EMODnet 0 m depth line).
+   Not past it: the zone stops at the line the map draws.
+3. **Where an order covers only the top of the beach**, we still extend the same rule down to low water over sand, as a
+   precaution (you could still get in trouble on the lower sand). This is `ext: "same"` in `rules.json`, with an `extNote`
+   saying so. Where an order has no seaward limit and we can't say, leave `ext` out: the lower ground then shows as
+   **not confirmed** (violet).
+4. **Where no order covers the sand at all** (for example Sand Bay), the stretch's rule extends to low water over sand too.
+5. The ground underneath (sand, mud, saltmarsh) comes from real data, not from the zone: Environment Agency LiDAR for the
+   sea edge, Natural England for mud and saltmarsh. OpenStreetMap is only a backup, and its coarse mud outline is NOT used to
+   cut zones (it covers all of Sand Bay, which is firm sand). **The zone has no colour fill of its own**, so the true ground
+   shows through. Never put a yellow sand base under a zone.
+
+## Shapes and cuts
+- Where one stretch ends and the next begins, the cut runs **square to the shore at that point**, not along a line of
+  latitude and not straight across. (`tools/build_reach.py` estimates the shore direction from the high tide line.)
+- Breaks follow a landmark where there is one (Grand Pier, Burnham jetty) or run at right angles to the shore.
+- Piers and jetties are not part of a zone. Car parks on the sand stay cut out.
+- Zones are fixed shapes. They do not grow or shrink with the tide: the tide's water is drawn **over** the zone.
+
+## How a zone looks
+- **Outline plus pattern only.** No fill colour.
+  - Off lead: teal tilted paw prints. Scattered at random, mixed sizes, any direction, but evenly spaced so coverage looks
+    consistent. Small (about a third of their first size). The pattern tile has a fixed seed so it never changes.
+  - On lead: amber tilted bones.
+  - No dogs: red stripes (one red only, `#d7392b`) with the same red at 18% behind.
+  - Not confirmed: violet (`#7a4fd0`) stripes, the same thickness as the red stripes but turned 90 degrees, a light violet
+    wash, a thin violet edge. No question marks. Unconfirmed lower ground is fainter.
+- **Outline in the rule's own colour, thin**, drawn just inside the shape, around the whole merged zone. Never a dark or thick
+  outline. A stretch with no extension outlines its beach.
+- **A selected beach gets no highlight** (no glow, shadow or thick border). Tapping it pans and zooms to fit it above the card,
+  and its name label turns the rule's colour.
+- The map is always the light style. Only menus, cards and tabs follow the phone's dark mode.
+- Key swatches use the rule colour plus its pattern, never yellow.
+
+## Labels
+- **One label per stretch**, never repeated down its length. Put it in the middle of the stretch and about a third of the way
+  out from the shore, because people look and pan near the shore, even where the zone runs a long way into the sea.
+- Names are title case. Stretch names come from `rules.json` and are tidied in the page.
+- Labels sit on top of everything except icons (car parks, bus stops, hazards, the location dot).
+- Each green space and each reserve is named once (no repeats).
+
+## Headline and card
+- The headline answers for one spot only: a tapped beach, a dropped pin, or your location on or near a beach. Otherwise it shows
+  a slim hint, never a rule for "whatever is in the middle of the screen".
+- A selected beach is named in the headline ("Selected: Sand Bay"). A pin off a beach shows "Nearest beach: X, N m".
+- The bottom sheet starts fully retracted (handle plus one line). Short answer outside, detail in dropdowns.
+
+## Adding a new stretch or region (checklist)
+1. Add the stretch to `data/rules.json` with its rule, times, source link and checked date. Mark `confirmed` honestly.
+2. Run the pipeline: `tools/build_zones.py`, then `tools/build_reach.py` (extension, cuts, labels). Both need the data from
+   the Actions (OSM, LiDAR/bathymetry, habitats).
+3. Check the ground rules above on screen at low tide: no zone over mud, sand down to the lowest tide line, cuts square to
+   the shore, one label, outline and pattern only.
+4. Re-check at the end: tide fill over the zone, the high tide line above it, the key still matching.
+5. Record anything new here.
+
+## Open points
+- Both Weston orders ended 12 Oct 2026 and the plans we trace are from 2023 and 2014: re-check against renewed orders.
+- OpenStreetMap-only mud is ignored for zone cuts. If we ever want it counted as mud, Sand Bay's lower zone would go.
