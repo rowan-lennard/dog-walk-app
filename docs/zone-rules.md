@@ -11,18 +11,21 @@ stretch or region we apply them from the start and don't repeat the same correct
   see which part of the beach is always out of the water.
 
 ## Where zones go (the ground rules)
-1. **No zones on mud.** Mud first, always. A zone stops where the mud begins (Natural England's Priority Habitats mud, in
-   `data/habitats.json`). We never encourage anyone to take a dog onto mud.
-2. **Sand goes down to the lowest tide line.** Over sand, the zone runs down to the "Lowest tide" line (EMODnet 0 m depth line).
-   Not past it: the zone stops at the line the map draws.
+1. **The zone answers the legal question, over any ground.** It covers everything the rule covers, sand or mud. The mud
+   boundary is churned by the tide every day, so "sand = allowed, mud = not" would falsely imply safety. Mud is a
+   safety matter, handled three ways (see rule 5): its own ground colour, a hazard symbol, and a warning line on the beach card.
+2. **Zones go down to the lowest tide line**, over whatever ground is there (EMODnet 0 m depth line). Not past it: the zone
+   stops at the line the map draws.
 3. **Where an order covers only the top of the beach**, we still extend the same rule down to low water over sand, as a
    precaution (you could still get in trouble on the lower sand). This is `ext: "same"` in `rules.json`, with an `extNote`
    saying so. Where an order has no seaward limit and we can't say, leave `ext` out: the lower ground then shows as
    **not confirmed** (violet).
 4. **Where no order covers the sand at all** (for example Sand Bay), the stretch's rule extends to low water over sand too.
 5. The ground underneath (sand, mud, saltmarsh) comes from real data, not from the zone: Environment Agency LiDAR for the
-   sea edge, Natural England for mud and saltmarsh. OpenStreetMap is only a backup, and its coarse mud outline is NOT used to
-   cut zones (it covers all of Sand Bay, which is firm sand). **The zone has no colour fill of its own**, so the true ground
+   sea edge, Natural England for mud and saltmarsh. OpenStreetMap is only a backup. Mud shows as its own ground colour under the
+   paws; a stretch with 10% or more Natural England mud gets the card line "Soft mud is possible below the sand, and it shifts
+   with the tide. Check before letting your dog run" (`muddy` in `zones.json`, from `build_reach.py`), and the hazard symbol
+   (`hazards` in `zones.json` + `rules.json`) marks the worst flats. **The zone has no colour fill of its own**, so the true ground
    shows through. Never put a yellow sand base under a zone.
 
 ## Shapes and cuts
@@ -64,11 +67,11 @@ stretch or region we apply them from the start and don't repeat the same correct
 1. Add the stretch to `data/rules.json` with its rule, times, source link and checked date. Mark `confirmed` honestly.
 2. Run the pipeline: `tools/build_zones.py`, then `tools/build_reach.py` (extension, cuts, labels). Both need the data from
    the Actions (OSM, LiDAR/bathymetry, habitats).
-3. Check the ground rules above on screen at low tide: no zone over mud, sand down to the lowest tide line, cuts square to
+3. Check the ground rules above on screen at low tide: zone over all ground down to the lowest tide line, cuts square to
    the shore, one label, outline and pattern only.
 4. Re-check at the end: tide fill over the zone, the high tide line above it, the key still matching.
 5. Record anything new here.
 
 ## Open points
 - Both Weston orders ended 12 Oct 2026 and the plans we trace are from 2023 and 2014: re-check against renewed orders.
-- OpenStreetMap-only mud is ignored for zone cuts. If we ever want it counted as mud, Sand Bay's lower zone would go.
+- Natural England calls most of the bay mudflat, so nearly every stretch carries the mud line. Hazard symbols exist only at Weston, Berrow and Burnham; add more if the councils name other flats.

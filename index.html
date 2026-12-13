@@ -375,6 +375,7 @@ const actions=id=>{if(!G[id])return '';const g=goal(id);
 const showOne=id=>{const z=Z[id],d=pick(),xo=XN&&z.ext==='off',v=xo?'off':st(z,d),p=z.prom?P[z.prom]:null,i=ids.indexOf(id);
  one.innerHTML=`<div class="one-top"><div><h2>${z.name}</h2><p class="small" style="margin:4px 0 10px">${z.span}${z.km?` · about ${z.km} km`:''}</p></div><button class="x" id="close" aria-label="Close">×</button></div>
  ${XN&&z.ext==='same'&&z.extNote?`<p class="small"><b>Lower ground.</b> ${z.extNote}</p>`:''}${XN&&!z.ext?`<p class="warn"><b>Not confirmed where you tapped.</b> That is lower ground the tide uncovers, below the beach we have mapped. The council’s rule names “the beach”, on a plan we can’t read, so we can’t say it reaches this far out. Check the signs.</p>`:''}<span class="badge" data-v="${v}">${LBL[v]}</span> <span class="small">${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}, ${hm(d)}</span>
+ ${z.mud?`<p class="warn"><b>Mud:</b> soft mud is possible below the sand, and it shifts with the tide. Check before letting your dog run.</p>`:''}
  <p>${xo?'This is further out than the council’s ban area. The plan with the order stops at the edge shown on the map, so no order applies out here and dogs are allowed. Keep to the signs.':desc(z)}</p>${xo?'':(z.warn||[]).map(w=>`<p class="warn"><b>Watch out:</b> ${w}</p>`).join('')}${p?`<p><b>${p.name}:</b> ${p.txt}</p>`:''}
  ${v==='unk'||xo?'':`<details class="more"><summary>Rules through the year</summary><div class="yr">${MON.map((m,i)=>{const mv=st(z,new Date(d.getFullYear(),i,15,12));return `<i data-v="${mv}" class="${i===d.getMonth()?'cur':''}" title="${m}: ${LBL[mv]} at noon">${m[0]}</i>`}).join('')}</div>
  <p class="small" style="margin:0">Each month at noon</p></details>`}
@@ -890,7 +891,7 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
  /* small repeating images for the "no dogs" stripes and the mud dots */
  function pattern(n,f){const a=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=f(x,y);if(c)a.set([1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).concat(255),(y*n+x)*4)}return {width:n,height:n,data:a}}
  ready.then(D=>{
-  for(const id of ids){const g=D.zones[id];if(!g)continue;Z[id].km=g.km;G[id]=g.geom;if(D.ext&&D.ext[id])EX[id]=D.ext[id];if(D.whole&&D.whole[id])WH[id]=D.whole[id];if(D.labels&&D.labels[id])LB[id]=D.labels[id];
+  for(const id of ids){const g=D.zones[id];if(!g)continue;Z[id].km=g.km;G[id]=g.geom;if(D.ext&&D.ext[id])EX[id]=D.ext[id];if(D.whole&&D.whole[id])WH[id]=D.whole[id];if(D.labels&&D.labels[id])LB[id]=D.labels[id];if(D.muddy&&D.muddy[id])Z[id].mud=D.muddy[id];
    const cs=ring(g.geom);BB[id]=[[Math.min(...cs.map(c=>c[0])),Math.min(...cs.map(c=>c[1]))],[Math.max(...cs.map(c=>c[0])),Math.max(...cs.map(c=>c[1]))]];
    document.querySelector(`[data-k="${id}"]`).textContent=`${Z[id].span} · ≈${g.km} km`}
   /* soft limits: pan a little beyond the covered coast, no further */

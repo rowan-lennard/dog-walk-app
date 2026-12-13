@@ -51,13 +51,10 @@ if 'main' in Z:
         tide['cover']['main'][i] = round(Z['main'].intersection(w).area / Z['main'].area, 2)
     json.dump(tide, open(tp, 'w'), separators=(',', ':'))
 inter = hi.difference(lo).difference(unary_union([g.buffer(0) for g in Z.values()]).buffer(2)).buffer(0)
-# Mud first: the extra low-water ground stops where the mud begins (Natural England's mud), so we never
-# draw a zone over the mud. Only sand is carried down to the lowest tide.
+# Natural England's mud, only used to flag muddy stretches (zones cover all ground down to low water, mud or sand: the zone
+# is the legal answer; mud is a safety warning drawn as ground colour, a hazard symbol and a card line).
 _mud = [fix(transform(to_m, shape(f['geometry']))) for f in json.load(open('data/habitats.json'))['features'] if f['properties'].get('k') == 'mud' and f.get('geometry')]
-# (OpenStreetMap's own mud polygon is left out: it is a coarse outline that covers all of Sand Bay, which is firm sand, and
-# the map draws Natural England's mud over the sand but not OpenStreetMap's, so the zones follow what the map shows.)
 MUD = unary_union(_mud).buffer(0)
-inter = inter.difference(MUD).buffer(0)
 # Split the ground the tide uncovers between the stretches with cuts square to the shore. Going north to south, where one
 # stretch meets the next, take the point where they meet and the direction the shore runs there (from the outlines of the two
 # stretches near that point); the cut is the line through that point at right angles to it. The first and last stretch are cut
@@ -133,5 +130,7 @@ for k, g in whole.items():
     if best is None: best = g.representative_point()
     labels[k] = [[round(v, 5) for v in to_ll(best.x, best.y)]]
 res['labels'] = labels
+res['muddy'] = {k: round(g.intersection(MUD).area / g.area, 2) for k, g in whole.items() if g.area and g.intersection(MUD).area / g.area >= .1}
+print('muddy', res['muddy'])
 print({k: len(v) for k, v in labels.items()})
 json.dump(res, open(zp, 'w'), separators=(',', ':'))
