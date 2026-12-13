@@ -79,3 +79,10 @@ stretch or region we apply them from the start and don't repeat the same correct
 - Zones never run over roads (6 m either side of primary/secondary/tertiary/residential/unclassified is cut out, far-side lawn strips dropped), and the seam at the Grand Pier keeps the pier's own line out to low water (build_reach.py).
 - Zones end where the real beach ends: Sand Bay is cut at the Sand Point headland in the north (along the spur) and just south of the Beach Road car park in the south (square to the shore), where it turns rocky. Check each new stretch for headlands and rocky ends.
 - No slivers: parts thinner than 6 m and holes under 400 m2 are dropped (build_reach.py). Outline and pattern come from the same shape (`whole`, not simplified), so paws never sit outside the line.
+- **Zones never overlap.** Each stretch's own ground is clipped to its band, then the lower ground is cut so it never covers
+  another stretch's ground. Shared edges are drawn once, centred on the line, in the stricter colour (no dogs over on lead over
+  off lead), so two zones meeting never make a thick double line.
+- **Not beach, not zone:** roads (6 m either side of the centre line), parks, paved/pedestrian areas and (for Weston main) anything the base map does not draw as beach are cut out of zones. The base-map tiles are the source, so the zone always lines up with what is drawn.
+- **River channels that stay wet at low tide are never part of a zone** (the Parrett, the Axe mouth). They are found from the tide data (narrow arms of the water still there 1 m above chart datum, south of Uphill only, because further north the same test would catch the bays).
+- **Zones run up to the headland** at either end of a beach (Sand Bay: Sand Point; Brean: Brean Down). Check each new stretch's ends.
+- **Paths that cross a no-dogs area** (the Knightstone causeway to the Marine Lake island) are drawn as a promenade-style line with their own rule, marked not confirmed unless the council says on lead or off lead.

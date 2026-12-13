@@ -741,8 +741,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    /* not confirmed (Rowan's pick, 10 Dec): violet stripes at right angles to the no-dogs stripes, over a light violet wash, with a thin violet edge */
    {id:'z-unkwash',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-color':C.unk,'fill-opacity':.18}},
    {id:'z-unkfill',type:'fill',source:'zones',filter:['==',['get','v'],'unk'],paint:{'fill-pattern':'unkstripes','fill-opacity':['case',['==',['get','x'],1],.55,1]}},
-   {id:'z-unkline',type:'line',source:'zones',filter:['all',['==',['get','v'],'unk'],['==',['get','ol'],1]],layout:{'line-join':'round'},paint:{'line-color':C.unk,'line-width':1.6,'line-offset':.8}},
-   {id:'z-line',type:'line',source:'zones',filter:['all',['!=',['get','v'],'unk'],['==',['get','ol'],1]],layout:{'line-join':'round'},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5],'line-offset':inset}},
+   {id:'z-unkline',type:'line',source:'zones',filter:['all',['==',['get','v'],'unk'],['==',['get','ol'],1]],layout:{'line-join':'round'},paint:{'line-color':C.unk,'line-width':1.6}},
+   {id:'z-line',type:'line',source:'zones',filter:['all',['!=',['get','v'],'unk'],['==',['get','ol'],1]],layout:{'line-join':'round','line-sort-key':['match',['get','v'],'no',3,'lead',2,'off',1,0]},paint:{'line-color':col,'line-width':['interpolate',['linear'],['zoom'],10,3,14,2.5]}},
    /* the sea at the picked time (tide-water.json), over the beaches so you can see how much sand is left */
    {id:'tide-fill',type:'fill',source:'tidewater',paint:{'fill-color':C.sea,'fill-opacity':.8}},
    {id:'tide-edge',type:'line',source:'tideedge',minzoom:10,layout:{'line-join':'round'},paint:{'line-color':C.depth,'line-opacity':dark?.5:.55,'line-width':['interpolate',['linear'],['zoom'],10,.7,15,1.3]}},

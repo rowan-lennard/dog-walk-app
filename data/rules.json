@@ -59,7 +59,7 @@
       "default": "no",
       "notes": [
         "Covers the lake beach, the lower apron and the water. Assistance dogs are exempt.",
-        "You can still walk your dog over the causeway, which is a public right of way.",
+        "Dogs are allowed on the causeway to Knightstone, because it is a public right of way. The council doesn’t say whether they must be on a lead, so keep the lead on.",
         "The order's plan covers the lake itself, with its lower walkway and beach. The sand outside the lake is not covered."
       ],
       "sources": [
@@ -232,6 +232,16 @@
         "somerset-beaches"
       ],
       "checked": "2026-12-06",
+      "confirmed": false
+    },
+    "causeway": {
+      "name": "Knightstone causeway",
+      "span": "The causeway out to Knightstone Island, beside Marine Lake",
+      "text": "Not confirmed: the council says dogs are allowed to use the causeway, because it is a public right of way (footpath), but it doesn’t say whether they must be on a lead. Keep the lead on until you’ve checked the signs.",
+      "sources": [
+        "ns-dog-control"
+      ],
+      "checked": "2026-12-13",
       "confirmed": false
     }
   },
