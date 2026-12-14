@@ -923,6 +923,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    const nt=map.getLayer('walk-nt')&&map.queryRenderedFeatures(e.point,{layers:['walk-nt']})[0];if(nt)return showNT(nt.properties.n,nt.properties.k);
    const ac=['walk-access','walk-margin'].filter(i=>map.getLayer(i));if(ac.length&&map.queryRenderedFeatures(e.point,{layers:ac})[0])return showAccess();select(null)});
   map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:[...zl,...pl,...hl,...dl]}).length?'pointer':''});
+  /* temporary zone editor, only with ?edit=zones in the address (editor.js) */
+  if(/[?&]edit=zones/.test(location.search)){const a=document.createElement('script');a.src='vendor/polygon-clipping.umd.min.js';a.onload=()=>{window.__zed={ids,Z,G,WH,EX,map,paint,noclick:v=>{NOCLICK=v}};const b=document.createElement('script');b.src='editor.js';document.head.appendChild(b)};document.head.appendChild(a)}
   const inView=()=>{const b=map.getBounds();let n=0;
    for(const id of ids){const z=BB[id],on=!!z&&z[0][0]<=b.getEast()&&z[1][0]>=b.getWest()&&z[0][1]<=b.getNorth()&&z[1][1]>=b.getSouth();n+=on;if(on)VIS.add(id);else VIS.delete(id);document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
    /* the part of the map people can actually see: below the top bar, above the sheet's peek */
