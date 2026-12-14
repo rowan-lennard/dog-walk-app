@@ -13,15 +13,26 @@
       if (i) { const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 111320 / (op.r * .6)));
         for (let k = 1; k < n; k++) stamps.push(brush(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, op.r)) }
       m = m ? pc.union(m, ...stamps) : pc.union(...stamps) } return m };
+  const memo = new WeakMap(), sg = op => { if (!memo.has(op)) memo.set(op, strokeGeom(op)); return memo.get(op) };
+  const dm = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 111320);
+  const mapRings = (cur, f) => { for (const id in cur) cur[id] = cur[id].map(poly => poly.map(f)) };
+  const vertexOp = (cur, op) => {
+    if (op.m === 'v') mapRings(cur, r => r.map(p => dm(p, op.f) < .6 ? op.t.slice() : p));
+    else if (op.m === 'x') mapRings(cur, r => { const o = r.slice(0, -1).filter(p => dm(p, op.f) >= .6); if (o.length < 3) return r; o.push(o[0].slice()); return o });
+    else if (op.m === 'n') mapRings(cur, r => { for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], k = Math.cos(op.t[1] * Math.PI / 180) * 111320;
+        const ax = (a[0] - op.t[0]) * k, ay = (a[1] - op.t[1]) * 111320, bx = (b[0] - op.t[0]) * k, by = (b[1] - op.t[1]) * 111320, vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy;
+        const t = L ? Math.max(0, Math.min(1, -(ax * vx + ay * vy) / L)) : 0;
+        if (Math.hypot(ax + vx * t, ay + vy * t) < .8 && dm(a, op.t) > .6 && dm(b, op.t) > .6) { r = r.slice(); r.splice(i, 0, op.t.slice()); break } } return r }) };
   const compute = () => { const cur = {}; for (const id in base) cur[id] = mp(base[id]);
-    for (const op of ops) { const s = strokeGeom(op); if (!s || !cur[op.z]) continue;
+    for (const op of ops) { if (op.m === 'v' || op.m === 'x' || op.m === 'n') { vertexOp(cur, op); continue } const s = sg(op); if (!s || !cur[op.z]) continue;
       if (op.m === 'a') { cur[op.z] = pc.union(cur[op.z], s); for (const id in cur) if (id !== op.z && cur[id].length) cur[id] = pc.difference(cur[id], s) }
       else cur[op.z] = cur[op.z].length ? pc.difference(cur[op.z], s) : cur[op.z] }
     return cur };
   const apply = () => { const cur = compute(), hit = new Set();
-    ops.forEach(o => { hit.add(o.z); if (o.m === 'a') for (const id in base) hit.add(id) });
+    ops.forEach(o => { hit.add(o.z); if (o.m !== 'e') for (const id in base) hit.add(id) });
     for (const id of hit) { if (!cur[id]) continue; G[id] = toGeom(cur[id]); delete WH[id]; delete EX[id] } paint() };
-  const save = () => { localStorage.setItem(KEY, JSON.stringify(ops)); apply() };
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(ops)); apply(); if (window.__hand) window.__hand() };
+  const r6 = v => Math.round(v * 1e6) / 1e6;
   const r5 = v => Math.round(v * 1e5) / 1e5;
   /* panel */
   let $hd; const el = document.createElement('div'); el.id = 'zed';
@@ -29,7 +40,7 @@
   const btn = (t, id) => `<button data-b="${id}" style="padding:7px 9px;margin:2px;border:1px solid #888;border-radius:9px;background:#fff;font:inherit;color:inherit">${t}</button>`;
   el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor (temporary) <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
    <div><select id="zsel" style="font:inherit;padding:7px;max-width:100%">${ids.filter(i => base[i]).map(i => `<option value="${i}">${Z[i].name}</option>`).join('')}</select></div>
-   <div>${btn('Move', 'pan')}${btn('Draw', 'a')}${btn('Erase', 'e')}</div>
+   <div>${btn('Move', 'pan')}${btn('Draw', 'a')}${btn('Erase', 'e')}${btn('Points', 'vm')}${btn('+ Point', 'va')}${btn('− Point', 'vd')}</div>
    <div>${btn('S', 's1')}${btn('M', 's2')}${btn('L', 's3')}${btn('XL', 's4')}${btn('Undo', 'undo')}${btn('Send', 'send')}${btn('Clear all', 'clear')}</div>
    <div id="zmsg" style="font-size:12px;margin-top:4px">Pick a stretch, tap Draw or Erase, then paint. Move lets you pan and zoom.</div></div>`;
   document.body.appendChild(el);
@@ -37,22 +48,54 @@
   const $z = q => el.querySelector(q), msg = t => $z('#zmsg').textContent = t;
   let mode = 'pan', size = 2; const PX = [6, 14, 30, 60];
   const mark = () => { el.querySelectorAll('button').forEach(b => { const k = b.dataset.b; b.style.background = (k === mode || k === 's' + (size + 1)) ? '#d9ccf3' : '#fff' }) };
-  const setMode = m => { mode = m; mark(); const on = m !== 'pan';
+  const setMode = m => { mode = m; mark(); const on = m === 'a' || m === 'e';
     on ? (map.dragPan.disable(), map.touchZoomRotate.disable(), map.doubleClickZoom.disable()) : (map.dragPan.enable(), map.touchZoomRotate.enable(), map.doubleClickZoom.enable());
-    noclick(on ? Date.now() + 1e10 : 0); map.getCanvas().style.cursor = on ? 'crosshair' : '';
-    msg(on ? (m === 'a' ? 'Drawing: adds to the picked stretch (and cuts it out of the others).' : 'Erasing from the picked stretch.') : 'Move: pan and zoom as normal.') };
+    noclick(m !== 'pan' ? Date.now() + 1e10 : 0); map.getCanvas().style.cursor = on ? 'crosshair' : ''; buildHandles();
+    msg(m === 'vm' ? 'Points: zoom in (14+), drag a white dot to move that corner. Shared corners move with it.' : m === 'va' ? 'Tap on the outline of the picked stretch to add a point, then use Points to drag it.' : m === 'vd' ? 'Tap a white dot to delete that point.' : on ? (m === 'a' ? 'Drawing: adds to the picked stretch (and cuts it out of the others).' : 'Erasing from the picked stretch.') : 'Move: pan and zoom as normal.') };
   map.addSource('zed-stroke', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'zed-stroke', type: 'fill', source: 'zed-stroke', paint: { 'fill-color': '#7a4fd0', 'fill-opacity': .45 } });
+  map.addSource('zed-pts', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addSource('zed-prev', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'zed-prev', type: 'line', source: 'zed-prev', paint: { 'line-color': '#7a4fd0', 'line-width': 3, 'line-dasharray': [2, 1] } });
+  map.addLayer({ id: 'zed-pts', type: 'circle', source: 'zed-pts', paint: { 'circle-radius': 7, 'circle-color': '#fff', 'circle-stroke-color': '#7a4fd0', 'circle-stroke-width': 2.5 } });
+  const hand = [], E0 = { type: 'FeatureCollection', features: [] };
+  function buildHandles() { hand.length = 0; const g = G[$z('#zsel').value];
+    if (g && mode[0] === 'v' && map.getZoom() >= 14) { const b = map.getBounds();
+      for (const poly of mp(g)) for (const ring of poly) { const n = ring.length - 1; for (let i = 0; i < n; i++) { const p = ring[i];
+        if (hand.length < 1500 && p[0] > b.getWest() && p[0] < b.getEast() && p[1] > b.getSouth() && p[1] < b.getNorth()) hand.push({ c: p, pr: ring[(i + n - 1) % n], nx: ring[(i + 1) % n] }) } } }
+    map.getSource('zed-pts').setData({ type: 'FeatureCollection', features: hand.map((h, k) => ({ type: 'Feature', properties: { k }, geometry: { type: 'Point', coordinates: h.c } })) }) }
+  window.__hand = buildHandles; map.on('moveend', buildHandles);
+  const hit = pt => { const fs = map.queryRenderedFeatures([[pt.x - 18, pt.y - 18], [pt.x + 18, pt.y + 18]], { layers: ['zed-pts'] }); let best = null, bd = 1e9;
+    for (const f of fs) { const h = hand[f.properties.k]; if (!h) continue; const q = map.project(h.c), d = Math.hypot(q.x - pt.x, q.y - pt.y); if (d < bd) { bd = d; best = h } } return best };
+  let drag = null;
+  const ptOf = ev => { const t = ev.touches && ev.touches[0] || ev.changedTouches && ev.changedTouches[0] || ev, r = map.getCanvas().getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top } };
+  const vmove = ev => { if (!drag) return; ev.preventDefault && ev.preventDefault(); const p = map.unproject(ptOf(ev)); drag.to = [r6(p.lng), r6(p.lat)];
+    map.getSource('zed-prev').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: [drag.h.pr, drag.to, drag.h.nx] } }) };
+  const vup = () => { if (!drag) return; window.removeEventListener('mousemove', vmove, true); window.removeEventListener('touchmove', vmove, true); window.removeEventListener('mouseup', vup, true); window.removeEventListener('touchend', vup, true);
+    if (drag.to) { ops.push({ z: $z('#zsel').value, m: 'v', f: [r6(drag.h.c[0]), r6(drag.h.c[1])], t: drag.to }); save(); msg(ops.length + ' edit(s) saved on this phone.') }
+    drag = null; map.getSource('zed-prev').setData(E0); buildHandles() };
+  const vdown = ev => { if (mode !== 'vm' || ev.target.closest && ev.target.closest('#zed')) return; const h = hit(ptOf(ev)); if (!h) return;
+    drag = { h, to: null }; ev.stopPropagation(); ev.preventDefault();
+    window.addEventListener('mousemove', vmove, true); window.addEventListener('touchmove', vmove, { capture: true, passive: false }); window.addEventListener('mouseup', vup, true); window.addEventListener('touchend', vup, true) };
+  map.getContainer().addEventListener('mousedown', vdown, true); map.getContainer().addEventListener('touchstart', vdown, { capture: true, passive: false });
+  map.on('click', e => { const z = $z('#zsel').value;
+    if (mode === 'vd') { const h = hit(e.point); if (h) { ops.push({ z, m: 'x', f: [r6(h.c[0]), r6(h.c[1])] }); save(); msg('Point deleted. ' + ops.length + ' edit(s).') } }
+    else if (mode === 'va' && G[z]) { const P = e.point; let best = 18, bp = null;
+      for (const poly of mp(G[z])) for (const ring of poly) for (let i = 1; i < ring.length; i++) { const A = map.project(ring[i - 1]), B = map.project(ring[i]), vx = B.x - A.x, vy = B.y - A.y, L = vx * vx + vy * vy;
+        const t = L ? Math.max(0, Math.min(1, ((P.x - A.x) * vx + (P.y - A.y) * vy) / L)) : 0, d = Math.hypot(A.x + vx * t - P.x, A.y + vy * t - P.y);
+        if (d < best) { best = d; bp = [r6(ring[i - 1][0] + (ring[i][0] - ring[i - 1][0]) * t), r6(ring[i - 1][1] + (ring[i][1] - ring[i - 1][1]) * t)] } }
+      if (bp) { ops.push({ z, m: 'n', t: bp }); save(); msg('Point added. Use Points to drag it.') } else msg('Tap closer to the outline.') } });
+  $z('#zsel').addEventListener('change', buildHandles);
   let cur = null;
   const rM = (pt) => { const c = map.unproject(pt), c2 = map.unproject([pt.x + PX[size], pt.y]); return Math.max(1, Math.hypot((c2.lng - c.lng) * 111320 * Math.cos(c.lat * Math.PI / 180), (c2.lat - c.lat) * 111320)) };
   const show = () => { const s = cur && strokeGeom(cur); map.getSource('zed-stroke').setData(s ? { type: 'Feature', geometry: toGeom(s) } : { type: 'FeatureCollection', features: [] }) };
   const add = e => { if (!cur) return; const l = [r5(e.lngLat.lng), r5(e.lngLat.lat)], last = cur.p[cur.p.length - 1];
     if (!last || Math.hypot(l[0] - last[0], l[1] - last[1]) * 111320 > cur.r * .35) { cur.p.push(l); show() } };
-  const down = e => { if (mode === 'pan') return; e.preventDefault && e.preventDefault(); cur = { z: $z('#zsel').value, m: mode, r: Math.round(rM(e.point) * 10) / 10, p: [] }; add(e) };
+  const down = e => { if (mode === 'pan' || mode[0] === 'v') return; e.preventDefault && e.preventDefault(); cur = { z: $z('#zsel').value, m: mode, r: Math.round(rM(e.point) * 10) / 10, p: [] }; add(e) };
   const up = () => { if (!cur) return; if (cur.p.length) { ops.push(cur); save() } cur = null; show(); msg(ops.length + ' edit(s) saved on this phone.') };
   map.on('mousedown', down); map.on('touchstart', down); map.on('mousemove', add); map.on('touchmove', add); map.on('mouseup', up); map.on('touchend', up);
   el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const k = b.dataset.b;
-    if (k === 'pan' || k === 'a' || k === 'e') setMode(k);
+    if (k === 'pan' || k === 'a' || k === 'e' || k[0] === 'v') setMode(k);
     else if (k[0] === 's' && k.length === 2) { size = +k[1] - 1; mark() }
     else if (k === 'undo') { ops.pop(); localStorage.setItem(KEY, JSON.stringify(ops)); location.reload() }
     else if (k === 'clear') { if (confirm('Remove all edits on this phone?')) { localStorage.removeItem(KEY); location.reload() } }
