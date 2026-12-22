@@ -36,9 +36,9 @@
   const r5 = v => Math.round(v * 1e5) / 1e5;
   /* panel */
   let $hd; const el = document.createElement('div'); el.id = 'zed';
-  el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#fffdf8;color:#1d2623;border:2px solid #7a4fd0;border-radius:14px;padding:6px 8px;font:13px system-ui,sans-serif;box-shadow:0 4px 18px #0005';
+  el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#fffdf8;color:#1d2623;border:2px solid #7a4fd0;border-radius:14px;padding:6px 8px;font:13px system-ui,sans-serif;box-shadow:0 4px 18px #0005;max-height:62vh;overflow-y:auto';
   const btn = (t, id) => `<button data-b="${id}" style="padding:7px 9px;margin:2px;border:1px solid #888;border-radius:9px;background:#fff;font:inherit;color:inherit">${t}</button>`;
-  el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor (temporary) <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
+  el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor v3 · 22 Dec <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
    <div><select id="zsel" style="font:inherit;padding:7px;max-width:100%">${ids.filter(i => base[i]).map(i => `<option value="${i}">${Z[i].name}</option>`).join('')}</select></div>
    <div>${btn('Move', 'pan')}${btn('Draw', 'a')}${btn('Erase', 'e')}${btn('Points', 'vm')}${btn('+ Point', 'va')}${btn('− Point', 'vd')}</div>
    <div>${btn('S', 's1')}${btn('M', 's2')}${btn('L', 's3')}${btn('XL', 's4')}${btn('Check', 'chk')}${btn('Undo', 'undo')}${btn('Send', 'send')}${btn('Clear all', 'clear')}</div>
