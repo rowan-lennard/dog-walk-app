@@ -8,7 +8,7 @@
   const toGeom = m => ({ type: 'MultiPolygon', coordinates: m });
   const brush = (lon, lat, rm) => { const dy = rm / 111320, dx = rm / (111320 * Math.cos(lat * Math.PI / 180)), r = [];
     for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * Math.PI; r.push([lon + dx * Math.cos(a), lat + dy * Math.sin(a)]) } r.push(r[0]); return [[r]] };
-  const strokeGeom = op => { let m = null; const pts = op.p;
+  const strokeGeom = op => { if (op.g) return mp(op.g); let m = null; const pts = op.p;
     for (let i = 0; i < pts.length; i++) { const stamps = [brush(pts[i][0], pts[i][1], op.r)];
       if (i) { const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 111320 / (op.r * .6)));
         for (let k = 1; k < n; k++) stamps.push(brush(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, op.r)) }
@@ -41,7 +41,9 @@
   el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor (temporary) <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
    <div><select id="zsel" style="font:inherit;padding:7px;max-width:100%">${ids.filter(i => base[i]).map(i => `<option value="${i}">${Z[i].name}</option>`).join('')}</select></div>
    <div>${btn('Move', 'pan')}${btn('Draw', 'a')}${btn('Erase', 'e')}${btn('Points', 'vm')}${btn('+ Point', 'va')}${btn('− Point', 'vd')}</div>
-   <div>${btn('S', 's1')}${btn('M', 's2')}${btn('L', 's3')}${btn('XL', 's4')}${btn('Undo', 'undo')}${btn('Send', 'send')}${btn('Clear all', 'clear')}</div>
+   <div>${btn('S', 's1')}${btn('M', 's2')}${btn('L', 's3')}${btn('XL', 's4')}${btn('Check', 'chk')}${btn('Undo', 'undo')}${btn('Send', 'send')}${btn('Clear all', 'clear')}</div>
+   <div id="zerr" hidden style="border-top:1px solid #ccc;margin-top:4px;padding-top:4px"><div id="zerrt" style="font-weight:600"></div>
+    <div>${btn('◀ Prev', 'pv')}${btn('Next ▶', 'nx')}${btn('Fill', 'fill')}${btn('Remove', 'rem')}${btn('Leave', 'leave')}${btn('Show all again', 'again')}</div></div>
    <div id="zmsg" style="font-size:12px;margin-top:4px">Pick a stretch, tap Draw or Erase, then paint. Move lets you pan and zoom.</div></div>`;
   document.body.appendChild(el);
   $hd = el.querySelector('#zhd'); $hd.addEventListener('click', () => { const b = el.querySelector('#zbody'); b.hidden = !b.hidden; $hd.lastElementChild.textContent = b.hidden ? '▸ show' : '▾ hide' });
@@ -86,6 +88,25 @@
         if (d < best) { best = d; bp = [r6(ring[i - 1][0] + (ring[i][0] - ring[i - 1][0]) * t), r6(ring[i - 1][1] + (ring[i][1] - ring[i - 1][1]) * t)] } }
       if (bp) { ops.push({ z, m: 'n', t: bp }); save(); msg('Point added. Use Points to drag it.') } else msg('Tap closer to the outline.') } });
   $z('#zsel').addEventListener('change', buildHandles);
+  /* error finder: steps through data/zone-errors.json (made by tools/find_zone_errors.py) */
+  map.addSource('zed-err', { type: 'geojson', data: E0 });
+  map.addLayer({ id: 'zed-err-f', type: 'fill', source: 'zed-err', paint: { 'fill-color': '#ff7a00', 'fill-opacity': .45 } }, 'zed-prev');
+  map.addLayer({ id: 'zed-err-l', type: 'line', source: 'zed-err', paint: { 'line-color': '#d85a00', 'line-width': 3 } }, 'zed-prev');
+  const LKEY = 'zoneLeave1'; let left = []; try { left = JSON.parse(localStorage.getItem(LKEY) || '[]') } catch (e) {}
+  let errs = null, ei = 0, all = [];
+  const live = () => all.filter(i => !left.includes(i.id) && !ops.some(o => o.ref === i.id));
+  const kindName = { gap: 'Gap between zones', hole: 'Gap inside a zone', sliver: 'Thin sliver', crossing: 'Zone over a road, pier or building' };
+  const showErr = () => { errs = live(); const t = $z('#zerrt'), it = errs[ei = Math.max(0, Math.min(ei, errs.length - 1))];
+    if (!it) { t.textContent = all.length ? 'No more problems to review. 🎉' : 'No problem list found.'; map.getSource('zed-err').setData(E0); return }
+    map.getSource('zed-err').setData({ type: 'Feature', geometry: it.g });
+    $z('#zsel').value = it.z; buildHandles();
+    t.textContent = (ei + 1) + ' of ' + errs.length + ' · ' + kindName[it.t] + ' · ' + it.a + ' m² · stretch: ' + Z[it.z].name + ' (' + it.why + ')';
+    map.fitBounds([[it.bb[0], it.bb[1]], [it.bb[2], it.bb[3]]], { padding: { top: Math.round(el.getBoundingClientRect().bottom) + 12, bottom: 150, left: 30, right: 30 }, maxZoom: 19, duration: 500 }) };
+  const openErr = async () => { $z('#zerr').hidden = !$z('#zerr').hidden; if ($z('#zerr').hidden) { map.getSource('zed-err').setData(E0); return }
+    if (!all.length) { try { all = (await (await fetch('data/zone-errors.json?' + Date.now())).json()).items } catch (x) { all = [] } }
+    ei = 0; showErr() };
+  const fixErr = m => { const it = errs && errs[ei]; if (!it) return; const z = $z('#zsel').value;
+    ops.push({ z, m, g: it.g, ref: it.id }); save(); msg((m === 'a' ? 'Filled' : 'Removed') + '. Undo reverses the last edit.'); showErr() };
   let cur = null;
   const rM = (pt) => { const c = map.unproject(pt), c2 = map.unproject([pt.x + PX[size], pt.y]); return Math.max(1, Math.hypot((c2.lng - c.lng) * 111320 * Math.cos(c.lat * Math.PI / 180), (c2.lat - c.lat) * 111320)) };
   const show = () => { const s = cur && strokeGeom(cur); map.getSource('zed-stroke').setData(s ? { type: 'Feature', geometry: toGeom(s) } : { type: 'FeatureCollection', features: [] }) };
@@ -97,6 +118,13 @@
   el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const k = b.dataset.b;
     if (k === 'pan' || k === 'a' || k === 'e' || k[0] === 'v') setMode(k);
     else if (k[0] === 's' && k.length === 2) { size = +k[1] - 1; mark() }
+    else if (k === 'chk') openErr()
+    else if (k === 'pv') { ei--; showErr() }
+    else if (k === 'nx') { ei++; showErr() }
+    else if (k === 'fill') fixErr('a')
+    else if (k === 'rem') fixErr('e')
+    else if (k === 'leave') { const it = errs && errs[ei]; if (it) { left.push(it.id); localStorage.setItem(LKEY, JSON.stringify(left)); showErr() } }
+    else if (k === 'again') { left = []; localStorage.removeItem(LKEY); ei = 0; showErr() }
     else if (k === 'undo') { ops.pop(); localStorage.setItem(KEY, JSON.stringify(ops)); location.reload() }
     else if (k === 'clear') { if (confirm('Remove all edits on this phone?')) { localStorage.removeItem(KEY); location.reload() } }
     else if (k === 'send') { const t = JSON.stringify({ zoneEdits: ops }); const done = () => msg('Copied ' + ops.length + ' edit(s). Paste them into the chat.');

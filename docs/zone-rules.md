@@ -89,3 +89,7 @@ stretch or region we apply them from the start and don't repeat the same correct
 - **Ground in front of a headland or lake follows the nearest beach rule.** The sand and low ground in front of Marine Lake and Birnbeck follow Weston north beach (only the lake itself is the lake's rule), so there are no unexplained gaps between stretches. The seam at a pier is one straight line from the pier out to low water.
 - **The Axe mouth is a river, not a beach.** Weston south beach stops at the yacht club; the river mouth and its flats are left out of any zone.
 - Open: the Parrett mouth at Burnham is wider than the channel test catches, so the violet "not confirmed" ground there still crosses the river.
+
+## Hand edits and the error finder (temporary tools)
+- Hand edits live in data/zone-edits.json, apart from the generated zones. After any rebuild run build_zones.py, build_reach.py, tools/apply_zone_edits.py, then tools/find_zone_errors.py, so edits are reapplied and the problem list is refreshed.
+- The error finder (editor, Check button) lists gaps inside a zone, unassigned beach between zones, thin slivers, and zones over roads, piers or buildings. Each can be filled, removed or left.
