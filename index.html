@@ -924,7 +924,8 @@ if(window.maplibregl&&window.pmtiles&&window.basemaps){
    const ac=['walk-access','walk-margin'].filter(i=>map.getLayer(i));if(ac.length&&map.queryRenderedFeatures(e.point,{layers:ac})[0])return showAccess();select(null)});
   map.on('mousemove',e=>{map.getCanvas().style.cursor=map.queryRenderedFeatures(e.point,{layers:[...zl,...pl,...hl,...dl]}).length?'pointer':''});
   /* temporary zone editor, only with ?edit=zones in the address (editor.js) */
-  if(/[?&]edit=zones/.test(location.search)){const a=document.createElement('script');a.src='vendor/polygon-clipping.umd.min.js';a.onload=()=>{window.__zed={ids,Z,G,WH,EX,map,paint,noclick:v=>{NOCLICK=v}};const b=document.createElement('script');b.src='editor.js?v='+Date.now();document.head.appendChild(b)};document.head.appendChild(a)}
+  if(/[?&]edit=zones/.test(location.search)){const a=document.createElement('script');a.src='vendor/polygon-clipping.umd.min.js';a.onload=()=>{window.__zed={ids,Z,G,WH,EX,map,paint,noclick:v=>{NOCLICK=v}};const bn=m=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#fde8e6;color:#7a1d14;border:2px solid #d7392b;border-radius:12px;padding:8px;font:13px system-ui';d.textContent='Zone editor did not load: '+m;document.body.appendChild(d)};
+    fetch('editor.js',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{const b=document.createElement('script');b.textContent=t;document.head.appendChild(b)}).catch(e=>bn(e.message))};document.head.appendChild(a)}
   const inView=()=>{const b=map.getBounds();let n=0;
    for(const id of ids){const z=BB[id],on=!!z&&z[0][0]<=b.getEast()&&z[1][0]>=b.getWest()&&z[0][1]<=b.getNorth()&&z[1][1]>=b.getSouth();n+=on;if(on)VIS.add(id);else VIS.delete(id);document.querySelector(`.zl [data-z="${id}"]`).parentElement.hidden=!on}
    /* the part of the map people can actually see: below the top bar, above the sheet's peek */
