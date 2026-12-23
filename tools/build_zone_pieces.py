@@ -11,11 +11,8 @@ from zone_shapes import tiles, to_m, to_ll, fix
 d = json.load(open('data/zones.json')); tide = json.load(open('data/tide-water.json'))
 Z = {k: fix(transform(to_m, shape((d.get('whole') or {}).get(k) or v['geom']))) for k, v in d['zones'].items()}
 U = unary_union(list(Z.values())); REGION = U.buffer(45).buffer(-5).buffer(5)
-obst = [g.buffer(2.5) for g, _ in tiles(U, 'roads', ('major_road', 'minor_road'), True)]
-obst += [g for g, _ in tiles(U, 'landuse', ('pier',))] + [g for g, _ in tiles(U, 'buildings', ('building',))]
-for e in json.load(open('data/osm.json'))['elements']:
-    if e['type'] == 'way' and e.get('tags', {}).get('man_made') == 'pier' and e.get('geometry') and len(e['geometry']) > 1:
-        p = [to_m(q['lon'], q['lat']) for q in e['geometry']]; obst.append(LineString(p).buffer(1.5))
+from zone_shapes import drawn_roads, drawn_piers
+obst = [drawn_roads(U), drawn_piers(U)] + [g for g, _ in tiles(U, 'buildings', ('building',))]
 OBST = unary_union(obst)
 areas = [g for g, _ in tiles(U, 'landuse', ('beach', 'park', 'pedestrian'))]
 lines = [g.boundary for g in obst + areas]

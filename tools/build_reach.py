@@ -93,7 +93,8 @@ for _e in json.load(open('data/osm.json'))['elements']:
     _t = _e.get('tags', {})
     if _e['type'] == 'way' and _t.get('highway') in ('primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk', 'living_street') and _e.get('geometry') and len(_e['geometry']) > 1:
         _roads.append(LineString([to_m(q['lon'], q['lat']) for q in _e['geometry']]))
-ROADS = unary_union(_roads).buffer(6)
+from zone_shapes import drawn_roads   # roads as the map draws them (not a wide safety margin); see docs/zone-rules.md
+ROADS = drawn_roads(unary_union(list(Z.values())).buffer(100))
 if NOTBEACH is not None: ROADS = unary_union([ROADS, NOTBEACH])
 # River channels that stay wet at low tide (the Parrett, the Axe mouth) are never part of a zone. Found from the tide data:
 # narrow arms of the water that is still there at 1 m above chart datum, cutting into the ground the tide uncovers.
