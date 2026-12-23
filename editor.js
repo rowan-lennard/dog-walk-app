@@ -38,10 +38,10 @@
   let $hd; const el = document.createElement('div'); el.id = 'zed';
   el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#fffdf8;color:#1d2623;border:2px solid #7a4fd0;border-radius:14px;padding:6px 8px;font:13px system-ui,sans-serif;box-shadow:0 4px 18px #0005;max-height:62vh;overflow-y:auto';
   const btn = (t, id) => `<button data-b="${id}" style="padding:7px 9px;margin:2px;border:1px solid #888;border-radius:9px;background:#fff;font:inherit;color:inherit">${t}</button>`;
-  el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor v3 · 22 Dec <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
+  el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor v4 · Tap fill <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
    <div><select id="zsel" style="font:inherit;padding:7px;max-width:100%">${ids.filter(i => base[i]).map(i => `<option value="${i}">${Z[i].name}</option>`).join('')}</select></div>
    <div>${btn('Move', 'pan')}${btn('Draw', 'a')}${btn('Erase', 'e')}${btn('Points', 'vm')}${btn('+ Point', 'va')}${btn('− Point', 'vd')}</div>
-   <div>${btn('S', 's1')}${btn('M', 's2')}${btn('L', 's3')}${btn('XL', 's4')}${btn('Check', 'chk')}${btn('Undo', 'undo')}${btn('Send', 'send')}${btn('Clear all', 'clear')}</div>
+   <div>${btn('S', 's1')}${btn('M', 's2')}${btn('L', 's3')}${btn('XL', 's4')}${btn('Tap fill', 'vt')}${btn('Check', 'chk')}${btn('Undo', 'undo')}${btn('Send', 'send')}${btn('Clear all', 'clear')}</div>
    <div id="zerr" hidden style="border-top:1px solid #ccc;margin-top:4px;padding-top:4px"><div id="zerrt" style="font-weight:600"></div>
     <div>${btn('◀ Prev', 'pv')}${btn('Next ▶', 'nx')}${btn('Fill', 'fill')}${btn('Remove', 'rem')}${btn('Leave', 'leave')}${btn('Show all again', 'again')}</div></div>
    <div id="zmsg" style="font-size:12px;margin-top:4px">Pick a stretch, tap Draw or Erase, then paint. Move lets you pan and zoom.</div></div>`;
@@ -52,8 +52,8 @@
   const mark = () => { el.querySelectorAll('button').forEach(b => { const k = b.dataset.b; b.style.background = (k === mode || k === 's' + (size + 1)) ? '#d9ccf3' : '#fff' }) };
   const setMode = m => { mode = m; mark(); const on = m === 'a' || m === 'e';
     on ? (map.dragPan.disable(), map.touchZoomRotate.disable(), map.doubleClickZoom.disable()) : (map.dragPan.enable(), map.touchZoomRotate.enable(), map.doubleClickZoom.enable());
-    noclick(m !== 'pan' ? Date.now() + 1e10 : 0); map.getCanvas().style.cursor = on ? 'crosshair' : ''; buildHandles();
-    msg(m === 'vm' ? 'Points: zoom in (14+), drag a white dot to move that corner. Shared corners move with it.' : m === 'va' ? 'Tap on the outline of the picked stretch to add a point, then use Points to drag it.' : m === 'vd' ? 'Tap a white dot to delete that point.' : on ? (m === 'a' ? 'Drawing: adds to the picked stretch (and cuts it out of the others).' : 'Erasing from the picked stretch.') : 'Move: pan and zoom as normal.') };
+    noclick(m !== 'pan' ? Date.now() + 1e10 : 0); map.getCanvas().style.cursor = on ? 'crosshair' : ''; buildHandles(); vis(m === 'vt'); if (m === 'vt') loadPieces().then(updIn);
+    msg(m === 'vt' ? 'Tap fill: pick a stretch, zoom in (14+), then tap a piece. Purple pieces are already in the stretch; tapping one removes it, tapping another adds it.' : m === 'vm' ? 'Points: zoom in (14+), drag a white dot to move that corner. Shared corners move with it.' : m === 'va' ? 'Tap on the outline of the picked stretch to add a point, then use Points to drag it.' : m === 'vd' ? 'Tap a white dot to delete that point.' : on ? (m === 'a' ? 'Drawing: adds to the picked stretch (and cuts it out of the others).' : 'Erasing from the picked stretch.') : 'Move: pan and zoom as normal.') };
   map.addSource('zed-stroke', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'zed-stroke', type: 'fill', source: 'zed-stroke', paint: { 'fill-color': '#7a4fd0', 'fill-opacity': .45 } });
   map.addSource('zed-pts', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -62,11 +62,41 @@
   map.addLayer({ id: 'zed-pts', type: 'circle', source: 'zed-pts', paint: { 'circle-radius': 7, 'circle-color': '#fff', 'circle-stroke-color': '#7a4fd0', 'circle-stroke-width': 2.5 } });
   const hand = [], E0 = { type: 'FeatureCollection', features: [] };
   function buildHandles() { hand.length = 0; const g = G[$z('#zsel').value];
-    if (g && mode[0] === 'v' && map.getZoom() >= 14) { const b = map.getBounds();
+    if (g && (mode === 'vm' || mode === 'va' || mode === 'vd') && map.getZoom() >= 14) { const b = map.getBounds();
       for (const poly of mp(g)) for (const ring of poly) { const n = ring.length - 1; for (let i = 0; i < n; i++) { const p = ring[i];
         if (hand.length < 1500 && p[0] > b.getWest() && p[0] < b.getEast() && p[1] > b.getSouth() && p[1] < b.getNorth()) hand.push({ c: p, pr: ring[(i + n - 1) % n], nx: ring[(i + 1) % n] }) } } }
     map.getSource('zed-pts').setData({ type: 'FeatureCollection', features: hand.map((h, k) => ({ type: 'Feature', properties: { k }, geometry: { type: 'Point', coordinates: h.c } })) }) }
   window.__hand = buildHandles; map.on('moveend', buildHandles);
+  /* tap fill: pieces from data/zone-pieces.json (tools/build_zone_pieces.py); tap adds a piece to the picked stretch, or removes it if it is already there */
+  map.addSource('zed-pc', { type: 'geojson', data: E0 }); map.addSource('zed-pc-in', { type: 'geojson', data: E0 });
+  map.addLayer({ id: 'zed-pc-in', type: 'fill', source: 'zed-pc-in', paint: { 'fill-color': '#7a4fd0', 'fill-opacity': .28 } }, 'zed-prev');
+  map.addLayer({ id: 'zed-pc-f', type: 'fill', source: 'zed-pc', paint: { 'fill-color': '#7a4fd0', 'fill-opacity': .01 } }, 'zed-prev');
+  map.addLayer({ id: 'zed-pc-l', type: 'line', source: 'zed-pc', paint: { 'line-color': '#7a4fd0', 'line-opacity': .6, 'line-width': 1.4 } }, 'zed-prev');
+  let pieces = null; const vis = on => ['zed-pc-in', 'zed-pc-f', 'zed-pc-l'].forEach(l => map.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none')); vis(false);
+  const ringA = r => { let s = 0; for (let i = 1; i < r.length; i++) s += r[i - 1][0] * r[i][1] - r[i][0] * r[i - 1][1]; return s / 2 };
+  const areaOf = m => m.reduce((a, p) => a + Math.abs(ringA(p[0])) - p.slice(1).reduce((b, h) => b + Math.abs(ringA(h)), 0), 0);
+  let inCache = new Map();
+  const isIn = (f, clip) => { if (inCache.has(f.properties.i)) return inCache.get(f.properties.i); let r = false;
+    try { const pm = mp(f.geometry), x = clip.length ? pc.intersection(pm, clip) : []; r = x.length && areaOf(x) > .5 * areaOf(pm) } catch (er) {}
+    inCache.set(f.properties.i, r); return r };
+  const updIn = () => { if (mode !== 'vt' || !pieces) return; const b = map.getBounds(), z = $z('#zsel').value, g = G[z];
+    if (map.getZoom() < 14 || !g) { map.getSource('zed-pc-in').setData(E0); return }
+    const w = b.getWest() - .002, s = b.getSouth() - .002, ea = b.getEast() + .002, n = b.getNorth() + .002;
+    let clip = []; try { clip = pc.intersection(mp(g), [[[[w, s], [ea, s], [ea, n], [w, n], [w, s]]]]) } catch (er) {}
+    const inb = pieces.filter(f => f.bb[0] < ea && f.bb[2] > w && f.bb[1] < n && f.bb[3] > s);
+    map.getSource('zed-pc-in').setData({ type: 'FeatureCollection', features: inb.filter(f => isIn(f, clip)) }) };
+  const resetIn = () => { inCache = new Map(); updIn() };
+  const loadPieces = async () => { if (pieces) return; try { pieces = (await (await fetch('data/zone-pieces.json?' + Date.now())).json()).features } catch (er) { pieces = [] }
+    for (const f of pieces) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of mp(f.geometry)) for (const q of p[0]) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]) } f.bb = [a, b, c, d] }
+    map.getSource('zed-pc').setData({ type: 'FeatureCollection', features: pieces }) };
+  map.on('moveend', updIn); $z('#zsel').addEventListener('change', () => { inCache = new Map(); updIn() });
+  const tapFill = e => { if (mode !== 'vt' || !pieces) return; const fs = map.queryRenderedFeatures([[e.point.x - 3, e.point.y - 3], [e.point.x + 3, e.point.y + 3]], { layers: ['zed-pc-f'] });
+    if (!fs.length) { msg('No piece here: roads, piers and buildings are left out. Zoom in to 14 or closer.'); return }
+    const f = pieces.find(p => p.properties.i === fs[0].properties.i), z = $z('#zsel').value, b = map.getBounds();
+    const clip = G[z] ? pc.intersection(mp(G[z]), [[[[b.getWest() - .002, b.getSouth() - .002], [b.getEast() + .002, b.getSouth() - .002], [b.getEast() + .002, b.getNorth() + .002], [b.getWest() - .002, b.getNorth() + .002], [b.getWest() - .002, b.getSouth() - .002]]]]) : [];
+    const was = isIn(f, clip); ops.push({ z, m: was ? 'e' : 'a', g: f.geometry, ref: 'pc-' + f.properties.i }); save(); resetIn();
+    msg((was ? 'Removed from ' : 'Added to ') + Z[z].name + ': ' + f.properties.a + ' m². Undo reverses it.') };
+  map.on('click', tapFill);
   const hit = pt => { const fs = map.queryRenderedFeatures([[pt.x - 18, pt.y - 18], [pt.x + 18, pt.y + 18]], { layers: ['zed-pts'] }); let best = null, bd = 1e9;
     for (const f of fs) { const h = hand[f.properties.k]; if (!h) continue; const q = map.project(h.c), d = Math.hypot(q.x - pt.x, q.y - pt.y); if (d < bd) { bd = d; best = h } } return best };
   let drag = null;
