@@ -94,3 +94,7 @@ stretch or region we apply them from the start and don't repeat the same correct
 - Hand edits live in data/zone-edits.json, apart from the generated zones. After any rebuild run build_zones.py, build_reach.py, tools/apply_zone_edits.py, then tools/find_zone_errors.py, so edits are reapplied and the problem list is refreshed.
 - Tap fill (editor button) uses data/zone-pieces.json from tools/build_zone_pieces.py: the ground near the zones cut along roads, piers, buildings, the base map's beach/park/paved edges, the lowest and highest tide lines and the high-water line. Tapping a piece adds it to the picked stretch (taking it from any other), or removes it if it is already there. Run it after apply_zone_edits.py.
 - The error finder (editor, Check button) lists gaps inside a zone, unassigned beach between zones, thin slivers, and zones over roads, piers or buildings. Each can be filled, removed or left.
+
+## Status of hand-edited ground
+- Edits are kept apart from the generated shapes (data/zones-generated.json + data/zone-edits.json -> data/zones.json via tools/apply_zone_edits.py).
+- On stretches whose order doesn't clearly reach the low-water ground (Burnham), that ground stays "not confirmed" (violet) after edits. Ground you add takes the status of the ground it joins: confirmed only if it touches nothing but confirmed ground, otherwise not confirmed.
