@@ -98,3 +98,12 @@ stretch or region we apply them from the start and don't repeat the same correct
 ## Status of hand-edited ground
 - Edits are kept apart from the generated shapes (data/zones-generated.json + data/zone-edits.json -> data/zones.json via tools/apply_zone_edits.py).
 - On stretches whose order doesn't clearly reach the low-water ground (Burnham), that ground stays "not confirmed" (violet) after edits. Ground you add takes the status of the ground it joins: confirmed only if it touches nothing but confirmed ground, otherwise not confirmed.
+
+## Edges follow the map's own shapes
+- Where a zone edge follows something the map draws, it uses the map's own shape for it, not an estimate. The shapes are read from the same base-map tiles the map draws (data/somerset.pmtiles): roads, piers, buildings, parks and paved areas, the beach edge. The high-water line is the line the map draws.
+- Roads are cut out at the width the map draws them at zoom 17 (the zoom used when fixing an edge), including their thin outline: about 3.7 m for a main road and 2.7 m for a minor one. The old 6 m margin on each side is gone. MapLibre draws lines in screen pixels, so a road is wider on the page at low zoom; zoom 17 is the one reference.
+- Roads, piers, buildings and the park/paved areas are cut out exactly. A zone edge within 10 m of one of them is extended right up to it, so there is no strip and no overlap. The strip the old road cut took away is given back to the zone beside it.
+- A zone edge within 10 m of the beach edge or the high-water line is moved onto that line.
+- Not moved: edges shared with another stretch (the straight cuts between stretches), and limits traced from council plans. They are not drawn on the map, so there is nothing to match, and moving them would change the rule.
+- The sea edge (lowest tide) is a model and does not follow a drawn line.
+- Order after a rebuild: build_zones.py, build_reach.py (result saved as data/zones-generated.json), tools/apply_zone_edits.py (adds hand edits from data/zone-edits.json, writes data/zones.json), tools/snap_zones.py, tools/find_zone_errors.py, tools/build_zone_pieces.py. Hand edits are never kept inside the generated file.

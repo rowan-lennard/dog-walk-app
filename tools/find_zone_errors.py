@@ -18,21 +18,12 @@ d = json.load(open('data/zones.json'))
 Z = {k: fix(transform(to_m, shape((d.get('whole') or {}).get(k) or v['geom']))) for k, v in d['zones'].items()}
 U = unary_union(list(Z.values()))
 from zone_shapes import tiles
-roads = [(g.buffer(2.5), 'a road') for g, nm in tiles(U, 'roads', ('major_road', 'minor_road'), True)]
-piers = [(g, 'a pier') for g, nm in tiles(U, 'landuse', ('pier',))]
-for e in json.load(open('data/osm.json'))['elements']:
-    if e['type'] == 'way' and e.get('tags', {}).get('man_made') == 'pier' and e.get('geometry') and len(e['geometry']) > 1:
-        pts = [to_m(q['lon'], q['lat']) for q in e['geometry']]
-        piers.append(((Polygon(pts) if pts[0] == pts[-1] and len(pts) > 3 else LineString(pts).buffer(1.5)).buffer(0), 'a pier'))
+from zone_shapes import drawn_roads, drawn_piers
+roads = [(drawn_roads(U), 'a road')]
+piers = [(drawn_piers(U), 'a pier')]
 blds = [(g, 'a building') for g, nm in tiles(U, 'buildings', ('building',))]
-NOT = unary_union([g.buffer(6 if False else 0) for g, _ in roads + piers + blds])
-# the build cuts 6 m either side of OSM roads out of every zone on purpose, so those cut-outs are not gaps
-_cut = []
-for e in json.load(open('data/osm.json'))['elements']:
-    t = e.get('tags', {})
-    if e['type'] == 'way' and t.get('highway') in ('primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk', 'living_street') and e.get('geometry') and len(e['geometry']) > 1:
-        _cut.append(LineString([to_m(q['lon'], q['lat']) for q in e['geometry']]).buffer(7))
-NOT = unary_union([NOT] + _cut + [g.buffer(1) for g, _ in tiles(U, 'roads', ('major_road', 'minor_road'), True)])
+# zones are cut with the same drawn shapes, so anything left over beside them is a real gap
+NOT = unary_union([g for g, _ in roads + piers + blds]).buffer(.4)
 PARK = unary_union([g for g, _ in tiles(U, 'landuse', ('park', 'pedestrian'))] or [Polygon()])
 items = []
 def add(kind, g, z, why):
@@ -50,7 +41,7 @@ def nearest(p, skip=None):
         if l > bl: best, bl = k, l
     return best
 # 1. holes in the union and unassigned notches/bays between zones
-gaps = U.buffer(25).buffer(-25).difference(U).difference(NOT.buffer(1)).difference(PARK)
+gaps = U.buffer(25).buffer(-25).difference(U).difference(NOT).difference(PARK.buffer(.4))
 for p in (gaps.geoms if hasattr(gaps, 'geoms') else [gaps]):
     if p.is_empty or p.area < 40 or p.buffer(-1.5).is_empty: continue
     if U.buffer(1.5).intersection(p.boundary).length / p.boundary.length < .6: continue
