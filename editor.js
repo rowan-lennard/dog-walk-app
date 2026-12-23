@@ -40,7 +40,7 @@
   let $hd; const el = document.createElement('div'); el.id = 'zed';
   el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#fffdf8;color:#1d2623;border:2px solid #7a4fd0;border-radius:14px;padding:6px 8px;font:13px system-ui,sans-serif;box-shadow:0 4px 18px #0005;max-height:62vh;overflow-y:auto';
   const btn = (t, id) => `<button data-b="${id}" style="padding:7px 9px;margin:2px;border:1px solid #888;border-radius:9px;background:#fff;font:inherit;color:inherit">${t}</button>`;
-  el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor v5 · Tap fill <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
+  el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor v6 · Tap fill <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
    <div><select id="zsel" style="font:inherit;padding:7px;max-width:100%">${ids.filter(i => base[i]).map(i => `<option value="${i}">${Z[i].name}</option>`).join('')}</select></div>
    <div>${btn('Move', 'pan')}${btn('Draw', 'a')}${btn('Erase', 'e')}${btn('Points', 'vm')}${btn('+ Point', 'va')}${btn('− Point', 'vd')}</div>
    <div>${btn('S', 's1')}${btn('M', 's2')}${btn('L', 's3')}${btn('XL', 's4')}${btn('Tap fill', 'vt')}${btn('Tap: Auto', 'tm')}${btn('Check', 'chk')}${btn('Undo', 'undo')}${btn('Send', 'send')}${btn('Clear all', 'clear')}</div>
@@ -78,29 +78,39 @@
   const ringA = r => { let s = 0; for (let i = 1; i < r.length; i++) s += r[i - 1][0] * r[i][1] - r[i][0] * r[i - 1][1]; return s / 2 };
   const areaOf = m => m.reduce((a, p) => a + Math.abs(ringA(p[0])) - p.slice(1).reduce((b, h) => b + Math.abs(ringA(h)), 0), 0);
   let inCache = new Map();
-  const frac = (f, clip) => { if (inCache.has(f.properties.i)) return inCache.get(f.properties.i); let r = 0;
-    try { const pm = mp(f.geometry), x = clip.length ? pc.intersection(pm, clip) : []; r = x.length ? areaOf(x) / areaOf(pm) : 0 } catch (er) {}
+  /* share of the piece (the part near the screen) that is already in the stretch; clip = stretch cut to the screen box, bx = the box itself */
+  const frac = (f, clip, bx) => { if (inCache.has(f.properties.i)) return inCache.get(f.properties.i); let r = 0;
+    try { const pm = mp(f.geometry), den = areaOf(pc.intersection(pm, bx)), x = clip.length ? pc.intersection(pm, clip) : []; r = x.length && den ? Math.min(1, areaOf(x) / den) : 0 } catch (er) {}
     inCache.set(f.properties.i, r); return r };
-  const isIn = (f, clip) => frac(f, clip) > .02;
+  const isIn = (f, clip, bx) => frac(f, clip, bx) > .02;
   let tapMode = 'auto'; const TM = { auto: 'Tap: Auto', fill: 'Tap: Fill only', unfill: 'Tap: Unfill only' };
   const updIn = () => { if (mode !== 'vt' || !pieces) return; const b = map.getBounds(), z = $z('#zsel').value, g = G[z];
     if (map.getZoom() < 14 || !g) { map.getSource('zed-pc-in').setData(E0); return }
     const w = b.getWest() - .002, s = b.getSouth() - .002, ea = b.getEast() + .002, n = b.getNorth() + .002;
-    let clip = []; try { clip = pc.intersection(mp(g), [[[[w, s], [ea, s], [ea, n], [w, n], [w, s]]]]) } catch (er) {}
+    const bx = [[[[w, s], [ea, s], [ea, n], [w, n], [w, s]]]]; let clip = []; try { clip = pc.intersection(mp(g), bx) } catch (er) {}
     const inb = pieces.filter(f => f.bb[0] < ea && f.bb[2] > w && f.bb[1] < n && f.bb[3] > s);
-    map.getSource('zed-pc-in').setData({ type: 'FeatureCollection', features: inb.filter(f => isIn(f, clip)) }) };
+    map.getSource('zed-pc-in').setData({ type: 'FeatureCollection', features: inb.filter(f => isIn(f, clip, bx)) }) };
   const resetIn = () => { inCache = new Map(); updIn() };
   const loadPieces = async () => { if (pieces) return; try { pieces = (await (await fetch('data/zone-pieces.json?' + Date.now())).json()).features } catch (er) { pieces = [] }
     for (const f of pieces) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of mp(f.geometry)) for (const q of p[0]) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]) } f.bb = [a, b, c, d] }
     map.getSource('zed-pc').setData({ type: 'FeatureCollection', features: pieces }) };
   map.on('moveend', updIn); $z('#zsel').addEventListener('change', () => { inCache = new Map(); updIn() });
-  const tapFill = e => { if (mode !== 'vt' || !pieces) return; const fs = map.queryRenderedFeatures([[e.point.x - 3, e.point.y - 3], [e.point.x + 3, e.point.y + 3]], { layers: ['zed-pc-f'] });
-    if (!fs.length) { msg('No piece here: roads, piers and buildings are left out. Zoom in to 14 or closer.'); return }
-    const f = pieces.find(p => p.properties.i === fs[0].properties.i), z = $z('#zsel').value, b = map.getBounds();
-    const clip = G[z] ? pc.intersection(mp(G[z]), [[[[b.getWest() - .002, b.getSouth() - .002], [b.getEast() + .002, b.getSouth() - .002], [b.getEast() + .002, b.getNorth() + .002], [b.getWest() - .002, b.getNorth() + .002], [b.getWest() - .002, b.getSouth() - .002]]]]) : [];
-    const fr = frac(f, clip), part = fr > .02 && fr < .98, rm = tapMode === 'unfill' ? true : tapMode === 'fill' ? false : fr > .02;
+  const why = pt => { const fs = map.queryRenderedFeatures([[pt.x - 3, pt.y - 3], [pt.x + 3, pt.y + 3]]).filter(f => !/^zed-/.test(f.layer.id)), sl = fs.map(f => f.sourceLayer || '');
+    if (sl.includes('buildings')) return 'There is a small building here (the map draws it, though it can look like sand), so it is left out. Use Draw to cover it if you want it in.';
+    const rd = fs.find(f => f.sourceLayer === 'roads' && /road|bridge|pier|minor|major|highway|other/.test(f.layer.id));
+    if (rd) return /pier/.test(rd.layer.id) || (rd.properties && rd.properties.kind === 'pier') ? 'That is a pier, which is left out.' : 'That is a road or path the map draws, which is left out.';
+    return 'No piece here. It may be more than about 45 m from any zone, or a tiny leftover. Use Draw for this bit.' };
+  const tapFill = e => { if (mode !== 'vt' || !pieces) return;
+    if (map.getZoom() < 14) { msg('Zoom in to 14 or closer to tap pieces.'); return }
+    const fs = map.queryRenderedFeatures([[e.point.x - 3, e.point.y - 3], [e.point.x + 3, e.point.y + 3]], { layers: ['zed-pc-f'] });
+    if (!fs.length) { msg(why(e.point)); return }
+    const f = pieces.find(p => p.properties.i === fs[0].properties.i), z = $z('#zsel').value, b = map.getBounds(),
+      w = b.getWest() - .002, s = b.getSouth() - .002, ea = b.getEast() + .002, n = b.getNorth() + .002, bx = [[[[w, s], [ea, s], [ea, n], [w, n], [w, s]]]];
+    const clip = G[z] ? pc.intersection(mp(G[z]), bx) : [];
+    /* Auto: empty -> add; full -> remove; mostly in (over half) -> fill the rest; less than half in -> remove (trims brush overspill) */
+    const fr = frac(f, clip, bx), pct = Math.round(fr * 100), rm = tapMode === 'unfill' ? true : tapMode === 'fill' ? false : fr < .001 ? false : fr >= .999 ? true : fr <= .5;
     ops.push({ z, m: rm ? 'e' : 'a', g: f.geometry, ref: 'pc-' + f.properties.i }); save(); resetIn();
-    msg((rm ? 'Removed from ' : 'Added to ') + Z[z].name + ': ' + f.properties.a + ' m²' + (rm && part ? ' (it was only partly in)' : '') + '. Undo reverses it.') };
+    msg((rm ? 'Removed from ' : 'Added to ') + Z[z].name + ': ' + f.properties.a + ' m²' + (fr > .001 && fr < .999 ? ' (' + pct + '% of it was already in)' : '') + '. Undo reverses it.') };
   map.on('click', tapFill);
   const hit = pt => { const fs = map.queryRenderedFeatures([[pt.x - 18, pt.y - 18], [pt.x + 18, pt.y + 18]], { layers: ['zed-pts'] }); let best = null, bd = 1e9;
     for (const f of fs) { const h = hand[f.properties.k]; if (!h) continue; const q = map.project(h.c), d = Math.hypot(q.x - pt.x, q.y - pt.y); if (d < bd) { bd = d; best = h } } return best };
@@ -151,7 +161,7 @@
   const up = () => { if (!cur) return; if (cur.p.length) { ops.push(cur); save() } cur = null; show(); msg(ops.length + ' edit(s) saved on this phone.') };
   map.on('mousedown', down); map.on('touchstart', down); map.on('mousemove', add); map.on('touchmove', add); map.on('mouseup', up); map.on('touchend', up);
   el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const k = b.dataset.b;
-    if (k === 'tm') { tapMode = tapMode === 'auto' ? 'unfill' : tapMode === 'unfill' ? 'fill' : 'auto'; b.textContent = TM[tapMode]; msg(tapMode === 'auto' ? 'Auto: a piece with any part in the stretch is removed; an empty one is added.' : tapMode === 'unfill' ? 'Unfill only: tapping always removes the whole piece from the stretch, even if only partly in.' : 'Fill only: tapping always adds the whole piece, even if part is already in.') }
+    if (k === 'tm') { tapMode = tapMode === 'auto' ? 'unfill' : tapMode === 'unfill' ? 'fill' : 'auto'; b.textContent = TM[tapMode]; msg(tapMode === 'auto' ? 'Auto: an empty piece is added; a piece that is over half in gets the rest filled; one that is less than half in is removed (trims overspill).' : tapMode === 'unfill' ? 'Unfill only: tapping always removes the whole piece from the stretch, even if only partly in.' : 'Fill only: tapping always adds the whole piece, even if part is already in.') }
     else if (k === 'pan' || k === 'a' || k === 'e' || k[0] === 'v') setMode(k);
     else if (k[0] === 's' && k.length === 2) { size = +k[1] - 1; mark() }
     else if (k === 'chk') openErr()
