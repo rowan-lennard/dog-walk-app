@@ -3,7 +3,8 @@
 (function () {
   const { ids, Z, G, WH, EX, map, paint, noclick } = window.__zed, pc = window.polygonClipping, KEY = 'zoneEdits1';
   let ops = []; try { ops = JSON.parse(localStorage.getItem(KEY) || '[]') } catch (e) {}
-  const base = {}; for (const id of ids) if (G[id]) base[id] = JSON.parse(JSON.stringify(WH[id] || G[id]));
+  const base = {}, orig = {}; for (const id of ids) if (G[id]) { base[id] = JSON.parse(JSON.stringify(WH[id] || G[id])); orig[id] = { g: G[id], w: WH[id], x: EX[id] } }
+  const touched = new Set();
   const mp = g => g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
   const toGeom = m => ({ type: 'MultiPolygon', coordinates: m });
   const brush = (lon, lat, rm) => { const dy = rm / 111320, dx = rm / (111320 * Math.cos(lat * Math.PI / 180)), r = [];
@@ -30,7 +31,8 @@
     return cur };
   const apply = () => { const cur = compute(), hit = new Set();
     ops.forEach(o => { hit.add(o.z); if (o.m !== 'e') for (const id in base) hit.add(id) });
-    for (const id of hit) { if (!cur[id]) continue; G[id] = toGeom(cur[id]); delete WH[id]; delete EX[id] } paint() };
+    for (const id of hit) { if (!cur[id]) continue; touched.add(id); G[id] = toGeom(cur[id]); delete WH[id]; delete EX[id] }
+    for (const id of [...touched]) if (!hit.has(id)) { const o = orig[id]; G[id] = o.g; if (o.w) WH[id] = o.w; if (o.x) EX[id] = o.x; touched.delete(id) } paint() };
   const save = () => { localStorage.setItem(KEY, JSON.stringify(ops)); apply(); if (window.__hand) window.__hand() };
   const r6 = v => Math.round(v * 1e6) / 1e6;
   const r5 = v => Math.round(v * 1e5) / 1e5;
@@ -38,10 +40,10 @@
   let $hd; const el = document.createElement('div'); el.id = 'zed';
   el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#fffdf8;color:#1d2623;border:2px solid #7a4fd0;border-radius:14px;padding:6px 8px;font:13px system-ui,sans-serif;box-shadow:0 4px 18px #0005;max-height:62vh;overflow-y:auto';
   const btn = (t, id) => `<button data-b="${id}" style="padding:7px 9px;margin:2px;border:1px solid #888;border-radius:9px;background:#fff;font:inherit;color:inherit">${t}</button>`;
-  el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor v4 · Tap fill <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
+  el.innerHTML = `<div id="zhd" style="font-weight:700">Zone editor v5 · Tap fill <span style="float:right;padding:0 6px">▾ hide</span></div><div id="zbody">
    <div><select id="zsel" style="font:inherit;padding:7px;max-width:100%">${ids.filter(i => base[i]).map(i => `<option value="${i}">${Z[i].name}</option>`).join('')}</select></div>
    <div>${btn('Move', 'pan')}${btn('Draw', 'a')}${btn('Erase', 'e')}${btn('Points', 'vm')}${btn('+ Point', 'va')}${btn('− Point', 'vd')}</div>
-   <div>${btn('S', 's1')}${btn('M', 's2')}${btn('L', 's3')}${btn('XL', 's4')}${btn('Tap fill', 'vt')}${btn('Check', 'chk')}${btn('Undo', 'undo')}${btn('Send', 'send')}${btn('Clear all', 'clear')}</div>
+   <div>${btn('S', 's1')}${btn('M', 's2')}${btn('L', 's3')}${btn('XL', 's4')}${btn('Tap fill', 'vt')}${btn('Tap: Auto', 'tm')}${btn('Check', 'chk')}${btn('Undo', 'undo')}${btn('Send', 'send')}${btn('Clear all', 'clear')}</div>
    <div id="zerr" hidden style="border-top:1px solid #ccc;margin-top:4px;padding-top:4px"><div id="zerrt" style="font-weight:600"></div>
     <div>${btn('◀ Prev', 'pv')}${btn('Next ▶', 'nx')}${btn('Fill', 'fill')}${btn('Remove', 'rem')}${btn('Leave', 'leave')}${btn('Show all again', 'again')}</div></div>
    <div id="zmsg" style="font-size:12px;margin-top:4px">Pick a stretch, tap Draw or Erase, then paint. Move lets you pan and zoom.</div></div>`;
@@ -53,7 +55,7 @@
   const setMode = m => { mode = m; mark(); const on = m === 'a' || m === 'e';
     on ? (map.dragPan.disable(), map.touchZoomRotate.disable(), map.doubleClickZoom.disable()) : (map.dragPan.enable(), map.touchZoomRotate.enable(), map.doubleClickZoom.enable());
     noclick(m !== 'pan' ? Date.now() + 1e10 : 0); map.getCanvas().style.cursor = on ? 'crosshair' : ''; buildHandles(); vis(m === 'vt'); if (m === 'vt') loadPieces().then(updIn);
-    msg(m === 'vt' ? 'Tap fill: pick a stretch, zoom in (14+), then tap a piece. Purple pieces are already in the stretch; tapping one removes it, tapping another adds it.' : m === 'vm' ? 'Points: zoom in (14+), drag a white dot to move that corner. Shared corners move with it.' : m === 'va' ? 'Tap on the outline of the picked stretch to add a point, then use Points to drag it.' : m === 'vd' ? 'Tap a white dot to delete that point.' : on ? (m === 'a' ? 'Drawing: adds to the picked stretch (and cuts it out of the others).' : 'Erasing from the picked stretch.') : 'Move: pan and zoom as normal.') };
+    msg(m === 'vt' ? 'Tap fill: pick a stretch, zoom in (14+), then tap a piece. Purple pieces are (partly) in the stretch; tapping one removes the whole piece, tapping another adds it. The Tap button switches between Auto, Unfill only and Fill only.' : m === 'vm' ? 'Points: zoom in (14+), drag a white dot to move that corner. Shared corners move with it.' : m === 'va' ? 'Tap on the outline of the picked stretch to add a point, then use Points to drag it.' : m === 'vd' ? 'Tap a white dot to delete that point.' : on ? (m === 'a' ? 'Drawing: adds to the picked stretch (and cuts it out of the others).' : 'Erasing from the picked stretch.') : 'Move: pan and zoom as normal.') };
   map.addSource('zed-stroke', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'zed-stroke', type: 'fill', source: 'zed-stroke', paint: { 'fill-color': '#7a4fd0', 'fill-opacity': .45 } });
   map.addSource('zed-pts', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -76,9 +78,11 @@
   const ringA = r => { let s = 0; for (let i = 1; i < r.length; i++) s += r[i - 1][0] * r[i][1] - r[i][0] * r[i - 1][1]; return s / 2 };
   const areaOf = m => m.reduce((a, p) => a + Math.abs(ringA(p[0])) - p.slice(1).reduce((b, h) => b + Math.abs(ringA(h)), 0), 0);
   let inCache = new Map();
-  const isIn = (f, clip) => { if (inCache.has(f.properties.i)) return inCache.get(f.properties.i); let r = false;
-    try { const pm = mp(f.geometry), x = clip.length ? pc.intersection(pm, clip) : []; r = x.length && areaOf(x) > .5 * areaOf(pm) } catch (er) {}
+  const frac = (f, clip) => { if (inCache.has(f.properties.i)) return inCache.get(f.properties.i); let r = 0;
+    try { const pm = mp(f.geometry), x = clip.length ? pc.intersection(pm, clip) : []; r = x.length ? areaOf(x) / areaOf(pm) : 0 } catch (er) {}
     inCache.set(f.properties.i, r); return r };
+  const isIn = (f, clip) => frac(f, clip) > .02;
+  let tapMode = 'auto'; const TM = { auto: 'Tap: Auto', fill: 'Tap: Fill only', unfill: 'Tap: Unfill only' };
   const updIn = () => { if (mode !== 'vt' || !pieces) return; const b = map.getBounds(), z = $z('#zsel').value, g = G[z];
     if (map.getZoom() < 14 || !g) { map.getSource('zed-pc-in').setData(E0); return }
     const w = b.getWest() - .002, s = b.getSouth() - .002, ea = b.getEast() + .002, n = b.getNorth() + .002;
@@ -94,8 +98,9 @@
     if (!fs.length) { msg('No piece here: roads, piers and buildings are left out. Zoom in to 14 or closer.'); return }
     const f = pieces.find(p => p.properties.i === fs[0].properties.i), z = $z('#zsel').value, b = map.getBounds();
     const clip = G[z] ? pc.intersection(mp(G[z]), [[[[b.getWest() - .002, b.getSouth() - .002], [b.getEast() + .002, b.getSouth() - .002], [b.getEast() + .002, b.getNorth() + .002], [b.getWest() - .002, b.getNorth() + .002], [b.getWest() - .002, b.getSouth() - .002]]]]) : [];
-    const was = isIn(f, clip); ops.push({ z, m: was ? 'e' : 'a', g: f.geometry, ref: 'pc-' + f.properties.i }); save(); resetIn();
-    msg((was ? 'Removed from ' : 'Added to ') + Z[z].name + ': ' + f.properties.a + ' m². Undo reverses it.') };
+    const fr = frac(f, clip), part = fr > .02 && fr < .98, rm = tapMode === 'unfill' ? true : tapMode === 'fill' ? false : fr > .02;
+    ops.push({ z, m: rm ? 'e' : 'a', g: f.geometry, ref: 'pc-' + f.properties.i }); save(); resetIn();
+    msg((rm ? 'Removed from ' : 'Added to ') + Z[z].name + ': ' + f.properties.a + ' m²' + (rm && part ? ' (it was only partly in)' : '') + '. Undo reverses it.') };
   map.on('click', tapFill);
   const hit = pt => { const fs = map.queryRenderedFeatures([[pt.x - 18, pt.y - 18], [pt.x + 18, pt.y + 18]], { layers: ['zed-pts'] }); let best = null, bd = 1e9;
     for (const f of fs) { const h = hand[f.properties.k]; if (!h) continue; const q = map.project(h.c), d = Math.hypot(q.x - pt.x, q.y - pt.y); if (d < bd) { bd = d; best = h } } return best };
@@ -146,7 +151,8 @@
   const up = () => { if (!cur) return; if (cur.p.length) { ops.push(cur); save() } cur = null; show(); msg(ops.length + ' edit(s) saved on this phone.') };
   map.on('mousedown', down); map.on('touchstart', down); map.on('mousemove', add); map.on('touchmove', add); map.on('mouseup', up); map.on('touchend', up);
   el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; const k = b.dataset.b;
-    if (k === 'pan' || k === 'a' || k === 'e' || k[0] === 'v') setMode(k);
+    if (k === 'tm') { tapMode = tapMode === 'auto' ? 'unfill' : tapMode === 'unfill' ? 'fill' : 'auto'; b.textContent = TM[tapMode]; msg(tapMode === 'auto' ? 'Auto: a piece with any part in the stretch is removed; an empty one is added.' : tapMode === 'unfill' ? 'Unfill only: tapping always removes the whole piece from the stretch, even if only partly in.' : 'Fill only: tapping always adds the whole piece, even if part is already in.') }
+    else if (k === 'pan' || k === 'a' || k === 'e' || k[0] === 'v') setMode(k);
     else if (k[0] === 's' && k.length === 2) { size = +k[1] - 1; mark() }
     else if (k === 'chk') openErr()
     else if (k === 'pv') { ei--; showErr() }
@@ -155,7 +161,7 @@
     else if (k === 'rem') fixErr('e')
     else if (k === 'leave') { const it = errs && errs[ei]; if (it) { left.push(it.id); localStorage.setItem(LKEY, JSON.stringify(left)); showErr() } }
     else if (k === 'again') { left = []; localStorage.removeItem(LKEY); ei = 0; showErr() }
-    else if (k === 'undo') { ops.pop(); localStorage.setItem(KEY, JSON.stringify(ops)); location.reload() }
+    else if (k === 'undo') { if (!ops.length) { msg('Nothing to undo.'); return } ops.pop(); save(); if (typeof resetIn === 'function') resetIn(); if (typeof showErr === 'function' && !$z('#zerr').hidden) showErr(); msg('Undone. ' + ops.length + ' edit(s) left.') }
     else if (k === 'clear') { if (confirm('Remove all edits on this phone?')) { localStorage.removeItem(KEY); location.reload() } }
     else if (k === 'send') { const t = JSON.stringify({ zoneEdits: ops }); const done = () => msg('Copied ' + ops.length + ' edit(s). Paste them into the chat.');
       (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(done, () => prompt('Copy this text:', t)) : prompt('Copy this text:', t)) } });
